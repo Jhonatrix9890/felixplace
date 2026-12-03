@@ -16,6 +16,13 @@ export const GET: APIRoute = async ({ url }) => {
     ORDER BY published_at DESC NULLS LAST, created_at DESC
   `;
 
+  const courses = await db.sql<{ slug: string }>`
+    SELECT slug
+    FROM courses
+    WHERE status = 'published'
+    ORDER BY published_at DESC NULLS LAST, created_at DESC
+  `;
+
   const paths = [
     '/',
     '/noticias',
@@ -31,11 +38,20 @@ export const GET: APIRoute = async ({ url }) => {
         ? `/noticias/${post.slug}`
         : `/tutoriales/${post.slug}`,
     ),
+    ...courses.map((course) => `/cursos/${course.slug}`),
   ];
 
-  const urls = paths
+  const escaparXml = (texto: string) =>
+    texto
+      .replaceAll('&', '&amp;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;')
+      .replaceAll('"', '&quot;')
+      .replaceAll("'", '&apos;');
+
+  const urls = [...new Set(paths)]
     .map((path) => {
-      const loc = new URL(path, url.origin).toString();
+      const loc = escaparXml(new URL(path, url.origin).toString());
       return `  <url><loc>${loc}</loc></url>`;
     })
     .join('\n');

@@ -37,6 +37,31 @@ const title = 'Acceso de administración | FelixPlace';
         />
 
         <button id="login-button" type="submit">Iniciar sesión</button>
+        <button id="forgot-link" class="enlace" type="button">
+          ¿Olvidaste tu contraseña?
+        </button>
+      </form>
+
+      <form id="forgot-form" hidden>
+        <p class="intro">
+          Te enviaremos un enlace para restablecer tu contraseña.
+        </p>
+
+        <label for="recovery-email">Correo electrónico</label>
+        <input
+          id="recovery-email"
+          name="email"
+          type="email"
+          autocomplete="email"
+          required
+        />
+
+        <button id="recovery-button" type="submit">
+          Enviar enlace de recuperación
+        </button>
+        <button id="cancel-recovery" class="enlace" type="button">
+          Volver al inicio de sesión
+        </button>
       </form>
 
       <form id="invite-form" hidden>
@@ -47,7 +72,7 @@ const title = 'Acceso de administración | FelixPlace';
         <label for="invite-password">Crear contraseña</label>
         <input
           id="invite-password"
-          name="invite-password"
+          name="password"
           type="password"
           autocomplete="new-password"
           minlength="8"
@@ -57,7 +82,7 @@ const title = 'Acceso de administración | FelixPlace';
         <label for="invite-password-confirm">Repetir contraseña</label>
         <input
           id="invite-password-confirm"
-          name="invite-password-confirm"
+          name="password-confirm"
           type="password"
           autocomplete="new-password"
           minlength="8"
@@ -65,6 +90,34 @@ const title = 'Acceso de administración | FelixPlace';
         />
 
         <button id="invite-button" type="submit">Aceptar invitación</button>
+      </form>
+
+      <form id="reset-form" hidden>
+        <p class="intro">Ingresa y confirma tu nueva contraseña.</p>
+
+        <label for="reset-password">Nueva contraseña</label>
+        <input
+          id="reset-password"
+          name="password"
+          type="password"
+          autocomplete="new-password"
+          minlength="8"
+          required
+        />
+
+        <label for="reset-password-confirm">Repetir contraseña</label>
+        <input
+          id="reset-password-confirm"
+          name="password-confirm"
+          type="password"
+          autocomplete="new-password"
+          minlength="8"
+          required
+        />
+
+        <button id="reset-button" type="submit">
+          Guardar nueva contraseña
+        </button>
       </form>
 
       <p id="status" role="status" aria-live="polite"></p>
@@ -75,25 +128,48 @@ const title = 'Acceso de administración | FelixPlace';
         acceptInvite,
         handleAuthCallback,
         login,
+        requestPasswordRecovery,
+        updateUser,
       } from '@netlify/identity';
 
       const loginForm =
         document.querySelector<HTMLFormElement>('#login-form');
+      const forgotForm =
+        document.querySelector<HTMLFormElement>('#forgot-form');
       const inviteForm =
         document.querySelector<HTMLFormElement>('#invite-form');
+      const resetForm =
+        document.querySelector<HTMLFormElement>('#reset-form');
+
       const status = document.querySelector<HTMLParagraphElement>('#status');
-      const loginButton =
-        document.querySelector<HTMLButtonElement>('#login-button');
-      const inviteButton =
-        document.querySelector<HTMLButtonElement>('#invite-button');
       const emailInput =
         document.querySelector<HTMLInputElement>('#email');
+      const recoveryEmailInput =
+        document.querySelector<HTMLInputElement>('#recovery-email');
       const loginPasswordInput =
         document.querySelector<HTMLInputElement>('#password');
+
+      const loginButton =
+        document.querySelector<HTMLButtonElement>('#login-button');
+      const recoveryButton =
+        document.querySelector<HTMLButtonElement>('#recovery-button');
+      const inviteButton =
+        document.querySelector<HTMLButtonElement>('#invite-button');
+      const resetButton =
+        document.querySelector<HTMLButtonElement>('#reset-button');
+
       const invitePasswordInput =
         document.querySelector<HTMLInputElement>('#invite-password');
       const invitePasswordConfirmInput =
-        document.querySelector<HTMLInputElement>('#invite-password-confirm');
+        document.querySelector<HTMLInputElement>(
+          '#invite-password-confirm',
+        );
+      const resetPasswordInput =
+        document.querySelector<HTMLInputElement>('#reset-password');
+      const resetPasswordConfirmInput =
+        document.querySelector<HTMLInputElement>(
+          '#reset-password-confirm',
+        );
 
       let inviteToken: string | undefined;
 
@@ -101,7 +177,14 @@ const title = 'Acceso de administración | FelixPlace';
         if (status) status.textContent = message;
       }
 
+      function showOnly(formToShow: HTMLFormElement | null) {
+        for (const form of [loginForm, forgotForm, inviteForm, resetForm]) {
+          if (form) form.hidden = form !== formToShow;
+        }
+      }
+
       try {
+        // Procesa el token recibido en el fragmento de la URL.
         const result = await handleAuthCallback();
 
         if (result?.type === 'invite') {
@@ -111,36 +194,78 @@ const title = 'Acceso de administración | FelixPlace';
             throw new Error('No se recibió el token de invitación.');
           }
 
-          if (loginForm) loginForm.hidden = true;
-          if (inviteForm) inviteForm.hidden = false;
-
+          showOnly(inviteForm);
           showMessage('Crea una contraseña para activar tu cuenta.');
+        } else if (result?.type === 'recovery') {
+          showOnly(resetForm);
+          showMessage('Enlace verificado. Ahora puedes crear una contraseña nueva.');
         } else if (result?.type === 'confirmation') {
+          showOnly(loginForm);
           showMessage('Correo confirmado. Ahora puedes iniciar sesión.');
         }
       } catch {
+        showOnly(loginForm);
         showMessage(
-          'No se pudo procesar el enlace. Puede haber vencido; solicita una nueva invitación.',
+          'No se pudo procesar el enlace. Puede haber vencido; solicita uno nuevo.',
         );
       }
+
+      document
+        .querySelector<HTMLButtonElement>('#forgot-link')
+        ?.addEventListener('click', () => {
+          if (recoveryEmailInput && emailInput) {
+            recoveryEmailInput.value = emailInput.value.trim();
+          }
+
+          showOnly(forgotForm);
+          showMessage('');
+        });
+
+      document
+        .querySelector<HTMLButtonElement>('#cancel-recovery')
+        ?.addEventListener('click', () => {
+          showOnly(loginForm);
+          showMessage('');
+        });
+
+      forgotForm?.addEventListener('submit', async (event) => {
+        event.preventDefault();
+
+        const email = recoveryEmailInput?.value.trim();
+        if (!email) return;
+
+        if (recoveryButton) recoveryButton.disabled = true;
+        showMessage('Enviando enlace…');
+
+        try {
+          await requestPasswordRecovery(email);
+          showMessage(
+            'Si el correo está registrado, recibirás un enlace para cambiar la contraseña.',
+          );
+        } catch {
+          showMessage('No se pudo enviar el enlace. Inténtalo más tarde.');
+        } finally {
+          if (recoveryButton) recoveryButton.disabled = false;
+        }
+      });
 
       inviteForm?.addEventListener('submit', async (event) => {
         event.preventDefault();
 
         const password = invitePasswordInput?.value;
-        const passwordConfirmation = invitePasswordConfirmInput?.value;
+        const confirmation = invitePasswordConfirmInput?.value;
 
         if (!inviteToken) {
           showMessage('No encontramos un enlace de invitación válido.');
           return;
         }
 
-        if (!password || !passwordConfirmation) {
+        if (!password || !confirmation) {
           showMessage('Completa los dos campos de contraseña.');
           return;
         }
 
-        if (password !== passwordConfirmation) {
+        if (password !== confirmation) {
           showMessage('Las contraseñas no coinciden.');
           return;
         }
@@ -149,18 +274,8 @@ const title = 'Acceso de administración | FelixPlace';
         showMessage('Activando la cuenta…');
 
         try {
-          const invitedUser = await acceptInvite(inviteToken, password);
-
-          if (emailInput && invitedUser.email) {
-            emailInput.value = invitedUser.email;
-          }
-
-          if (inviteForm) inviteForm.hidden = true;
-          if (loginForm) loginForm.hidden = false;
-
-          showMessage(
-            'Cuenta activada. Inicia sesión con la contraseña que acabas de crear.',
-          );
+          await acceptInvite(inviteToken, password);
+          window.location.href = '/admin';
         } catch {
           showMessage(
             'No se pudo aceptar la invitación. Revisa el enlace o solicita uno nuevo.',
@@ -169,12 +284,42 @@ const title = 'Acceso de administración | FelixPlace';
         }
       });
 
+      resetForm?.addEventListener('submit', async (event) => {
+        event.preventDefault();
+
+        const password = resetPasswordInput?.value;
+        const confirmation = resetPasswordConfirmInput?.value;
+
+        if (!password || !confirmation) {
+          showMessage('Completa los dos campos de contraseña.');
+          return;
+        }
+
+        if (password !== confirmation) {
+          showMessage('Las contraseñas no coinciden.');
+          return;
+        }
+
+        if (resetButton) resetButton.disabled = true;
+        showMessage('Guardando la nueva contraseña…');
+
+        try {
+          // handleAuthCallback ya validó el enlace y autenticó al usuario.
+          await updateUser({ password });
+          window.location.href = '/admin';
+        } catch {
+          showMessage(
+            'No se pudo cambiar la contraseña. Solicita un nuevo enlace e inténtalo otra vez.',
+          );
+          if (resetButton) resetButton.disabled = false;
+        }
+      });
+
       loginForm?.addEventListener('submit', async (event) => {
         event.preventDefault();
 
         const email = emailInput?.value.trim();
         const password = loginPasswordInput?.value;
-
         if (!email || !password) return;
 
         if (loginButton) loginButton.disabled = true;
@@ -197,6 +342,10 @@ const title = 'Acceso de administración | FelixPlace';
 <style>
   * {
     box-sizing: border-box;
+  }
+
+  [hidden] {
+    display: none !important;
   }
 
   body {
@@ -261,6 +410,14 @@ const title = 'Acceso de administración | FelixPlace';
     font: inherit;
     font-weight: 700;
     cursor: pointer;
+  }
+
+  button.enlace {
+    margin-top: 12px;
+    padding: 4px;
+    background: transparent;
+    color: #1769aa;
+    text-decoration: underline;
   }
 
   button:disabled {

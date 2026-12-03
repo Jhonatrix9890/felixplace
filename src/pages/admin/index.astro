@@ -48,18 +48,24 @@ type PendingComment = {
 };
 
 const postPublishResult = Astro.getActionResult(actions.publishPost);
+const unpublishPostResult = Astro.getActionResult(actions.unpublishPost);
 const coursePublishResult = Astro.getActionResult(actions.publishCourse);
 const moderationResult = Astro.getActionResult(actions.moderateComment);
 const unpublishCourseResult = Astro.getActionResult(actions.unpublishCourse);
 
 const actionError =
   postPublishResult?.error?.message ??
+  unpublishPostResult?.error?.message ??
   coursePublishResult?.error?.message ??
   (esAdmin ? moderationResult?.error?.message : undefined) ??
   (esAdmin ? unpublishCourseResult?.error?.message : undefined);
 
 const postPublishMessage = postPublishResult?.data
   ? 'La publicación fue publicada correctamente.'
+  : '';
+
+const unpublishPostMessage = unpublishPostResult?.data
+  ? 'La publicación volvió a borrador y ya no aparece en el sitio.'
   : '';
 
 const coursePublishMessage = coursePublishResult?.data
@@ -218,6 +224,7 @@ const precioCurso = (course: CourseRow) => {
 
       {actionError && <p class="aviso error">{actionError}</p>}
       {postPublishMessage && <p class="aviso">{postPublishMessage}</p>}
+      {unpublishPostMessage && <p class="aviso">{unpublishPostMessage}</p>}
       {coursePublishMessage && <p class="aviso">{coursePublishMessage}</p>}
       {unpublishCourseMessage && (
         <p class="aviso">{unpublishCourseMessage}</p>
@@ -311,6 +318,7 @@ const precioCurso = (course: CourseRow) => {
                   <a class="editar" href={`/admin/editar/${post.id}`}>
                     Editar
                   </a>
+
                   <span class="estado">
                     {estadoPublicacion(post.status)}
                   </span>
@@ -319,6 +327,15 @@ const precioCurso = (course: CourseRow) => {
                     <form method="POST" action={actions.publishPost}>
                       <input type="hidden" name="id" value={post.id} />
                       <button class="aprobar" type="submit">Publicar</button>
+                    </form>
+                  )}
+
+                  {post.status === 'published' && (
+                    <form method="POST" action={actions.unpublishPost}>
+                      <input type="hidden" name="id" value={post.id} />
+                      <button class="rechazar" type="submit">
+                        Retirar publicación
+                      </button>
                     </form>
                   )}
                 </div>

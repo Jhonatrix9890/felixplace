@@ -9,10 +9,7 @@ const valorVacioComoNulo = (value: unknown) =>
   typeof value === 'string' && value.trim() === '' ? null : value;
 
 const textoOpcional = (max: number) =>
-  z.preprocess(
-    valorVacioComoNulo,
-    z.string().trim().max(max).nullish(),
-  );
+  z.preprocess(valorVacioComoNulo, z.string().trim().max(max).nullish());
 
 const urlOpcional = z.preprocess(
   valorVacioComoNulo,
@@ -82,9 +79,9 @@ const tienePermisoEditorial = (roles: readonly string[] | undefined) =>
   roles?.some((role) => role === 'admin' || role === 'editor') ?? false;
 
 export const server = {
-
   unpublishCourse: defineAction({
     accept: 'form',
+
     input: z.object({
       id: z.string().uuid(),
     }),
@@ -395,6 +392,54 @@ export const server = {
     },
   }),
 
+  unpublishPost: defineAction({
+    accept: 'form',
+
+    input: z.object({
+      id: z.string().uuid(),
+    }),
+
+    handler: async ({ id }) => {
+      const user = await getUser();
+
+      if (!user) {
+        throw new ActionError({
+          code: 'UNAUTHORIZED',
+          message: 'Inicia sesión para retirar una publicación.',
+        });
+      }
+
+      if (!tienePermisoEditorial(user.roles)) {
+        throw new ActionError({
+          code: 'FORBIDDEN',
+          message: 'Tu cuenta no tiene permiso para retirar publicaciones.',
+        });
+      }
+
+      const db = getDatabase();
+
+      const [post] = await db.sql<{ id: string; title: string }>`
+        UPDATE posts
+        SET
+          status = 'draft',
+          published_at = NULL,
+          updated_at = NOW()
+        WHERE id = ${id}
+          AND status = 'published'
+        RETURNING id, title
+      `;
+
+      if (!post) {
+        throw new ActionError({
+          code: 'BAD_REQUEST',
+          message: 'No se encontró la publicación publicada.',
+        });
+      }
+
+      return { id: post.id, title: post.title };
+    },
+  }),
+
   submitComment: defineAction({
     accept: 'form',
 
@@ -641,7 +686,7 @@ export const server = {
     },
   }),
 
-    updateCourse: defineAction({
+  updateCourse: defineAction({
     accept: 'form',
 
     input: z

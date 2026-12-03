@@ -79,7 +79,11 @@ const anio = new Date().getFullYear();
           <a href="/tutoriales">Tutoriales</a>
           <a href="/cursos">Cursos</a>
           <a href="/sobre-felixplace">Sobre FelixPlace</a>
-          <a class="enlace-buscar" href="/buscar" aria-label="Buscar en FelixPlace">
+          <a
+            class="enlace-buscar"
+            href="/buscar"
+            aria-label="Buscar en FelixPlace"
+          >
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <circle cx="10.8" cy="10.8" r="6.8" />
               <path d="m16 16 5 5" />
@@ -109,7 +113,6 @@ const anio = new Date().getFullYear();
           <a href="/privacidad">Privacidad</a>
           <a href="/cookies">Política de cookies</a>
           <a href="/afiliados">Divulgación de afiliados</a>
-          
         </nav>
 
         <nav class="redes-sociales" aria-label="Redes sociales de FelixPlace">
@@ -157,11 +160,39 @@ const anio = new Date().getFullYear();
             </svg>
             <span>TikTok</span>
           </a>
-</nav>
+        </nav>
 
         <small>© {anio} FelixPlace. Todos los derechos reservados.</small>
       </div>
     </footer>
+
+    <script is:inline>
+      const parametrosIdentity = new URLSearchParams(
+        window.location.hash.slice(1),
+      );
+
+      const clavesIdentity = [
+        'invite_token',
+        'recovery_token',
+        'confirmation_token',
+        'email_change_token',
+        'access_token',
+        'error',
+      ];
+
+      const contieneTokenIdentity = clavesIdentity.some((clave) =>
+        parametrosIdentity.has(clave),
+      );
+
+      const rutaActual = window.location.pathname.replace(/\/+$/, '');
+      const estaEnLogin = rutaActual === '/admin/login';
+
+      if (contieneTokenIdentity && !estaEnLogin) {
+        window.location.replace(
+          `/admin/login/${window.location.hash}`,
+        );
+      }
+    </script>
   </body>
 </html>
 
@@ -210,9 +241,9 @@ const anio = new Date().getFullYear();
   }
 
   .encabezado {
+    border-bottom: 3px solid #16c8ee;
     background: #081a3b;
     color: #fff;
-    border-bottom: 3px solid #16c8ee;
   }
 
   .encabezado-interior {
@@ -268,6 +299,22 @@ const anio = new Date().getFullYear();
     color: #fff;
   }
 
+  .navegacion .enlace-buscar {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .enlace-buscar svg {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
   .pie {
     margin-top: 56px;
     background: #081a3b;
@@ -310,38 +357,21 @@ const anio = new Date().getFullYear();
   .redes-sociales {
     display: flex;
     flex-wrap: wrap;
-    gap: 16px;
+    gap: 18px;
     margin: 0 0 24px;
   }
 
-  .redes-sociales {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 18px;
-  margin: 0 0 24px;
-}
-
-.redes-sociales a {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  color: #c4d2e8;
-  font-weight: 700;
-  text-decoration: none;
-}
-
-.redes-sociales a:hover {
-  color: #16c8ee;
-}
-
-.redes-sociales svg {
-  width: 21px;
-  height: 21px;
-  flex: 0 0 21px;
-}
-
   .redes-sociales a {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
     font-weight: 700;
+  }
+
+  .redes-sociales svg {
+    width: 21px;
+    height: 21px;
+    flex: 0 0 21px;
   }
 
   .pie small {
@@ -350,21 +380,6 @@ const anio = new Date().getFullYear();
     border-top: 1px solid #294064;
     color: #c4d2e8;
   }
-  .navegacion .enlace-buscar {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-}
-
-.enlace-buscar svg {
-  width: 18px;
-  height: 18px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
 
   @media (max-width: 600px) {
     .encabezado-interior {

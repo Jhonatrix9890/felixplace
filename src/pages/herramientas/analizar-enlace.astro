@@ -1,0 +1,184 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import MemberAuth from '../../components/MemberAuth.astro';
+---
+
+<BaseLayout
+  title="Revisar enlaces sospechosos | FelixPlace"
+  description="Comprueba señales básicas de una URL, como el uso de HTTP, credenciales visibles, direcciones IP o dominios con caracteres internacionales. El análisis no visita el sitio."
+>
+  <main class="pagina">
+    <nav class="miga" aria-label="Ruta de navegación">
+      <a href="/herramientas">Herramientas</a><span aria-hidden="true">/</span>
+      <span>Analizar enlaces</span>
+    </nav>
+    <header class="intro">
+      <p class="etiqueta">HERRAMIENTA GRATUITA</p>
+      <h1>Revisar un enlace antes de abrirlo</h1>
+      <p>
+        Comprueba algunas características de una dirección web sin visitar el
+        sitio ni enviar el enlace a un servicio externo.
+      </p>
+    </header>
+
+    <MemberAuth />
+
+    <section class="analizador" data-member-only hidden>
+      <label for="url-entrada">Pega aquí el enlace</label>
+      <input
+        id="url-entrada"
+        type="text"
+        inputmode="url"
+        autocomplete="off"
+        spellcheck="false"
+        maxlength="2048"
+        placeholder="https://ejemplo.com/pagina"
+      />
+      <div class="acciones">
+        <button type="button" data-analyze>Revisar enlace</button>
+        <button type="button" class="secundario" data-clear>Limpiar</button>
+      </div>
+      <p class="estado" data-url-status role="status" aria-live="polite">
+        El análisis se realiza localmente y no abre la dirección.
+      </p>
+      <div class="resultado" data-url-result hidden>
+        <dl>
+          <div><dt>Dominio detectado</dt><dd data-url-host></dd></div>
+          <div><dt>Protocolo</dt><dd data-url-protocol></dd></div>
+        </dl>
+        <h2>Señales para revisar</h2>
+        <ul data-url-signals></ul>
+      </div>
+    </section>
+
+    <section class="explicacion">
+      <h2>Qué revisa esta herramienta</h2>
+      <p>
+        Comprueba el formato de la URL, si usa HTTP o HTTPS, si incluye usuario
+        o contraseña en la dirección, si el dominio está escrito como una IP,
+        si utiliza caracteres internacionales codificados o si tiene una
+        estructura de subdominios extensa.
+      </p>
+      <h2>El resultado no es una certificación</h2>
+      <p>
+        HTTPS cifra la conexión, pero no garantiza que la página sea legítima.
+        Un enlace sin señales de alerta también podría ser malicioso. No ingreses
+        contraseñas ni información financiera desde enlaces inesperados; visita
+        el sitio escribiendo su dirección conocida o usando su aplicación oficial.
+      </p>
+      <p>
+        Esta herramienta no consulta reputación, antivirus, DNS ni el contenido
+        de la página. No abras un enlace solo porque el resultado no muestre
+        señales de alerta.
+      </p>
+    </section>
+  </main>
+</BaseLayout>
+
+<script>
+  const entrada = document.querySelector<HTMLInputElement>('#url-entrada');
+  const estado = document.querySelector<HTMLElement>('[data-url-status]');
+  const resultado = document.querySelector<HTMLElement>('[data-url-result]');
+  const dominio = document.querySelector<HTMLElement>('[data-url-host]');
+  const protocolo = document.querySelector<HTMLElement>('[data-url-protocol]');
+  const lista = document.querySelector<HTMLUListElement>('[data-url-signals]');
+
+  document.querySelector('[data-analyze]')?.addEventListener('click', () => {
+    if (!entrada || !estado || !resultado || !dominio || !protocolo || !lista) return;
+    const texto = entrada.value.trim();
+    if (!texto) {
+      estado.textContent = 'Pega una dirección para analizarla.';
+      estado.dataset.state = 'error';
+      resultado.hidden = true;
+      entrada.focus();
+      return;
+    }
+
+    let url: URL;
+    try {
+      const valor = /^[a-z][a-z\d+.-]*:\/\//i.test(texto) ? texto : `https://${texto}`;
+      url = new URL(valor);
+      if (url.protocol !== 'https:' && url.protocol !== 'http:') {
+        throw new Error('Protocolo no admitido');
+      }
+      if (!url.hostname) throw new Error('Falta el dominio');
+    } catch {
+      estado.textContent = 'No parece una dirección HTTP o HTTPS válida.';
+      estado.dataset.state = 'error';
+      resultado.hidden = true;
+      return;
+    }
+
+    const señales: string[] = [];
+    if (url.protocol === 'http:') señales.push('Usa HTTP y no HTTPS; la conexión no está cifrada.');
+    if (url.username || url.password) señales.push('La dirección contiene datos de usuario o contraseña.');
+    if (/^(\d{1,3}\.){3}\d{1,3}$/.test(url.hostname) || url.hostname.startsWith('[')) {
+      señales.push('El dominio parece ser una dirección IP en lugar de un nombre de sitio.');
+    }
+    if (url.hostname.split('.').some((parte) => parte.startsWith('xn--'))) {
+      señales.push('El dominio incluye caracteres internacionales codificados; verifica que no imite otro nombre.');
+    }
+    if (url.hostname.split('.').length >= 5) {
+      señales.push('Tiene varios niveles de subdominio; revisa cuál es el dominio principal.');
+    }
+    if (texto.length > 180) señales.push('La dirección es extensa; revisa la ruta y sus parámetros.');
+
+    dominio.textContent = url.hostname;
+    protocolo.textContent = url.protocol.replace(':', '').toUpperCase();
+    lista.replaceChildren();
+    if (señales.length === 0) {
+      const item = document.createElement('li');
+      item.textContent = 'No se detectaron las señales básicas revisadas. Esto no demuestra que el sitio sea seguro.';
+      lista.append(item);
+      estado.textContent = 'Revisión local terminada; verifica el enlace por otros medios.';
+      estado.dataset.state = 'neutral';
+    } else {
+      señales.forEach((señal) => {
+        const item = document.createElement('li');
+        item.textContent = señal;
+        lista.append(item);
+      });
+      estado.textContent = `Se encontraron ${señales.length} señal(es) para revisar.`;
+      estado.dataset.state = 'warning';
+    }
+    resultado.hidden = false;
+  });
+
+  document.querySelector('[data-clear]')?.addEventListener('click', () => {
+    if (entrada) entrada.value = '';
+    if (resultado) resultado.hidden = true;
+    if (estado) {
+      estado.textContent = 'El análisis se realiza localmente y no abre la dirección.';
+      estado.dataset.state = 'neutral';
+    }
+    entrada?.focus();
+  });
+</script>
+
+<style>
+  .pagina { width: min(900px, calc(100% - 40px)); margin: 0 auto; padding: 42px 0 32px; }
+  .miga { display: flex; gap: 10px; color: #647084; font-size: 0.92rem; }
+  .miga a { color: #1769aa; }
+  .intro { margin: 26px 0; }
+  .etiqueta { color: #1769aa; font-size: 0.82rem; font-weight: 800; letter-spacing: 0.08em; }
+  h1 { margin: 8px 0; color: #102247; font-size: clamp(2rem, 6vw, 3.1rem); line-height: 1.12; }
+  .intro > p:last-child, .explicacion p { color: #526075; line-height: 1.7; }
+  .analizador, .explicacion { padding: 22px; border: 1px solid #dce5ef; border-radius: 12px; background: #fff; }
+  .analizador > label { display: block; margin-bottom: 8px; color: #172033; font-weight: 700; }
+  input { width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font: inherit; }
+  .acciones { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+  button { min-height: 42px; padding: 10px 14px; border: 0; border-radius: 8px; background: #1769aa; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+  button:hover { background: #12578f; }
+  button.secundario { border: 1px solid #cbd5e1; background: #fff; color: #172033; }
+  .estado { min-height: 24px; color: #526075; line-height: 1.5; }
+  .estado[data-state='error'] { color: #b42318; }
+  .estado[data-state='warning'] { color: #8a4b08; }
+  .resultado { margin-top: 18px; padding: 16px; border: 1px solid #dce5ef; border-radius: 8px; }
+  dl { display: grid; gap: 12px; margin: 0; }
+  dt { color: #647084; font-size: 0.9rem; }
+  dd { margin: 3px 0 0; color: #172033; overflow-wrap: anywhere; font-weight: 700; }
+  .resultado h2, .explicacion h2 { margin-top: 20px; color: #102247; font-size: 1.2rem; }
+  .resultado ul { padding-left: 22px; color: #465166; line-height: 1.65; }
+  .explicacion { margin-top: 22px; }
+  @media (max-width: 600px) { .pagina { width: min(100% - 32px, 900px); padding-top: 28px; } .analizador, .explicacion { padding: 18px; } }
+</style>

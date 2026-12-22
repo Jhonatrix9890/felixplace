@@ -1,86 +1,245 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+
+const enlaceAmazon = 'https://link.amazon/B07f8IN97';
 ---
 
 <BaseLayout
-  title="Divulgación de afiliados"
-  description="Cómo funcionan los enlaces de afiliados en FelixPlace."
+  title="Divulgación de afiliados | FelixPlace"
+  description="Conoce cómo funcionan los enlaces de afiliados y las recomendaciones de productos de FelixPlace."
 >
   <main class="pagina">
-    <p class="etiqueta">TRANSPARENCIA</p>
-    <h1>Divulgación de afiliados</h1>
+    <header class="intro">
+      <p class="etiqueta">TRANSPARENCIA</p>
+      <h1>Recomendaciones con transparencia</h1>
+      <p class="bajada">
+        Compartimos productos y herramientas que pueden ser útiles para nuestra
+        comunidad. Aquí te contamos cómo funcionan nuestros enlaces de afiliados.
+      </p>
+    </header>
 
-    <p>
-      En algunas publicaciones de FelixPlace recomendamos productos o
-      herramientas que podrían ser útiles para nuestros lectores. Algunos
-      enlaces pueden ser enlaces de afiliados.
-    </p>
+    <section class="tarjeta-recomendacion" aria-labelledby="recomendacion-titulo">
+      <div class="marca-amazon">Amazon Associates</div>
 
-    <p>
-      Si compras mediante uno de esos enlaces, FelixPlace podría recibir una
-      comisión, sin que esto implique un costo adicional para ti. La
-      recomendación de un producto no garantiza que sea adecuado para todas las
-      personas: revisa sus características y condiciones antes de comprar.
-    </p>
+      <p class="categoria">RECOMENDACIÓN DE FELIXPLACE</p>
+      <h2 id="recomendacion-titulo">Encuentra esta recomendación en Amazon</h2>
+      <p class="texto-tarjeta">
+        Este enlace te llevará al producto en Amazon. Revisa allí el precio,
+        disponibilidad y características antes de comprar.
+      </p>
 
-    <section class="aviso-amazon">
-      <h2>Amazon Associates</h2>
+      <p class="divulgacion-cercana">
+        Enlace de afiliado: si compras a través de él, FelixPlace podría recibir
+        una comisión sin costo adicional para ti.
+      </p>
+
+      <a
+        class="boton-amazon"
+        href={enlaceAmazon}
+        target="_blank"
+        rel="sponsored nofollow noopener noreferrer"
+      >
+        Ver en Amazon
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M7 17 17 7M8 7h9v9" />
+        </svg>
+      </a>
+    </section>
+
+    <section class="como-funciona" aria-labelledby="como-funciona-titulo">
+      <h2 id="como-funciona-titulo">¿Cómo funcionan estos enlaces?</h2>
       <p>
-        As an Amazon Associate I earn from qualifying purchases.
+        Si compras mediante un enlace de afiliado, FelixPlace podría recibir una
+        comisión. Esto no aumenta el precio que pagas. Las recomendaciones no
+        garantizan que un producto sea adecuado para todas las personas; verifica
+        sus condiciones y características directamente con el vendedor.
       </p>
     </section>
 
-    <p>
-      Cuando publiquemos un enlace de afiliado, indicaremos cerca del enlace
-      que podría generar una comisión. Puedes
-      <a href="/contacto">contactarnos</a> si tienes preguntas.
+    <p class="declaracion-amazon">
+      As an Amazon Associate I earn from qualifying purchases.
+    </p>
+
+    <p class="contacto">
+      ¿Tienes preguntas? <a href="/contacto">Contáctanos</a>.
     </p>
   </main>
 </BaseLayout>
 
 <style>
   .pagina {
-    width: min(820px, calc(100% - 40px));
+    width: min(980px, calc(100% - 40px));
     margin: 0 auto;
-    padding: 56px 0 24px;
+    padding: 56px 0 32px;
     color: #172033;
-    line-height: 1.75;
+    line-height: 1.7;
   }
 
-  .etiqueta {
+  .intro {
+    max-width: 800px;
+    margin: 0 auto 34px;
+    text-align: center;
+  }
+
+  .etiqueta,
+  .categoria {
     color: #1769aa;
-    font-size: 0.82rem;
+    font-size: 0.8rem;
     font-weight: 800;
     letter-spacing: 0.1em;
   }
 
   h1 {
+    margin: 10px 0 14px;
     color: #102247;
-    font-size: clamp(2.2rem, 6vw, 3.4rem);
+    font-size: clamp(2.2rem, 6vw, 3.5rem);
     line-height: 1.1;
   }
 
-  h2 {
-    margin-top: 0;
+  .bajada {
+    margin: 0;
+    color: #58677e;
+    font-size: 1.1rem;
+  }
+
+  .tarjeta-recomendacion {
+    position: relative;
+    overflow: hidden;
+    margin: 0 auto;
+    padding: clamp(24px, 5vw, 44px);
+    border: 1px solid #dce5ef;
+    border-radius: 18px;
+    background: linear-gradient(135deg, #fff 0%, #f5f9fd 100%);
+    box-shadow: 0 12px 34px rgb(16 34 71 / 8%);
+  }
+
+  .tarjeta-recomendacion::before {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 6px;
+    height: 100%;
+    background: #f3a847;
+    content: '';
+  }
+
+  .marca-amazon {
+    display: inline-block;
+    margin-bottom: 24px;
+    padding: 6px 11px;
+    border-radius: 999px;
+    background: #fff0d5;
     color: #102247;
-    font-size: 1.25rem;
+    font-size: 0.88rem;
+    font-weight: 800;
   }
 
-  .aviso-amazon {
-    margin: 28px 0;
-    padding: 22px;
-    border-left: 4px solid #1769aa;
+  .categoria {
+    margin-bottom: 6px;
+    font-size: 0.72rem;
+  }
+
+  .tarjeta-recomendacion h2,
+  .como-funciona h2 {
+    margin: 0 0 12px;
+    color: #102247;
+    font-size: clamp(1.4rem, 3vw, 1.9rem);
+    line-height: 1.25;
+  }
+
+  .texto-tarjeta {
+    max-width: 720px;
+    margin: 0 0 16px;
+    color: #465166;
+  }
+
+  .divulgacion-cercana {
+    max-width: 760px;
+    margin: 0 0 22px;
+    padding: 12px 15px;
     border-radius: 8px;
-    background: #eaf1f8;
+    background: #fff4df;
+    color: #5d4218;
+    font-size: 0.94rem;
   }
 
-  .aviso-amazon p {
-    margin-bottom: 0;
+  .boton-amazon {
+    display: inline-flex;
+    min-height: 48px;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 0 20px;
+    border-radius: 9px;
+    background: #f3a847;
+    color: #172033;
+    font-weight: 800;
+    text-decoration: none;
+    transition: background-color 150ms ease, transform 150ms ease;
+  }
+
+  .boton-amazon:hover {
+    background: #ffc76f;
+    transform: translateY(-1px);
+  }
+
+  .boton-amazon svg {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .boton-amazon:focus-visible,
+  .contacto a:focus-visible {
+    outline: 3px solid #16c8ee;
+    outline-offset: 3px;
+  }
+
+  .como-funciona {
+    max-width: 800px;
+    margin: 34px auto 24px;
+  }
+
+  .como-funciona h2 {
+    font-size: 1.3rem;
+  }
+
+  .como-funciona p,
+  .contacto {
+    color: #465166;
+  }
+
+  .declaracion-amazon {
+    margin: 28px 0 12px;
+    padding: 16px 18px;
+    border-left: 4px solid #f3a847;
+    border-radius: 8px;
+    background: #fff4df;
+    color: #4b3514;
     font-weight: 700;
   }
 
-  a {
+  .contacto a {
     color: #1769aa;
     font-weight: 700;
+  }
+
+  @media (max-width: 600px) {
+    .pagina {
+      width: min(100% - 32px, 980px);
+      padding-top: 36px;
+    }
+
+    .tarjeta-recomendacion {
+      padding: 24px 20px;
+    }
+
+    .boton-amazon {
+      width: 100%;
+    }
   }
 </style>

@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import Pagination from '../components/Pagination.astro';
 import { getDatabase } from '@netlify/database';
 
 export const prerender = false;
@@ -20,12 +21,28 @@ type SearchPost = {
 };
 
 const termino = (Astro.url.searchParams.get('q') ?? '').trim().slice(0, 100);
+const pageSize = 12;
+const requestedPage = Math.max(1, Number.parseInt(Astro.url.searchParams.get('page') ?? '1', 10) || 1);
 
 let posts: SearchPost[] = [];
+let totalPages = 1;
+let currentPage = 1;
 
 if (termino) {
   const db = getDatabase();
   const coincidencia = `%${termino}%`;
+  const [{ total }] = await db.sql<{ total: number | string }>`
+    SELECT COUNT(*) AS total
+    FROM posts
+    WHERE status = 'published'
+      AND (
+        title ILIKE ${coincidencia}
+        OR category ILIKE ${coincidencia}
+        OR description ILIKE ${coincidencia}
+      )
+  `;
+  totalPages = Math.max(1, Math.ceil(Number(total) / pageSize));
+  currentPage = Math.min(requestedPage, totalPages);
 
   posts = (await db.sql<SearchPost>`
     SELECT
@@ -44,7 +61,7 @@ if (termino) {
         OR description ILIKE ${coincidencia}
       )
     ORDER BY published_at DESC NULLS LAST, created_at DESC
-    LIMIT 30
+    LIMIT ${pageSize} OFFSET ${(currentPage - 1) * pageSize}
   `) as SearchPost[];
 }
 ---
@@ -115,6 +132,11 @@ if (termino) {
             })}
           </section>
         )}
+        <Pagination
+          currentPage={currentPage}
+          totalPages={totalPages}
+          basePath={`/buscar?q=${encodeURIComponent(termino)}`}
+        />
       </>
     ) : (
       <p class="aviso">

@@ -2,6 +2,7 @@
 export const prerender = false;
 
 import BaseLayout from '../layouts/BaseLayout.astro';
+import Pagination from '../components/Pagination.astro';
 import { getDatabase } from '@netlify/database';
 
 Astro.response.headers.set(
@@ -23,6 +24,13 @@ type CourseRow = {
 };
 
 const db = getDatabase();
+const pageSize = 12;
+const requestedPage = Math.max(1, Number.parseInt(Astro.url.searchParams.get('page') ?? '1', 10) || 1);
+const [{ total }] = await db.sql<{ total: number | string }>`
+  SELECT COUNT(*) AS total FROM courses WHERE status = 'published'
+`;
+const totalPages = Math.max(1, Math.ceil(Number(total) / pageSize));
+const currentPage = Math.min(requestedPage, totalPages);
 
 const courses = (await db.sql<CourseRow>`
   SELECT
@@ -39,7 +47,7 @@ const courses = (await db.sql<CourseRow>`
   FROM courses
   WHERE status = 'published'
   ORDER BY published_at DESC NULLS LAST, created_at DESC
-  LIMIT 24
+  LIMIT ${pageSize} OFFSET ${(currentPage - 1) * pageSize}
 `) as CourseRow[];
 
 const modeloAcceso = (model: CourseRow['access_model']) => {
@@ -73,6 +81,7 @@ const precioCurso = (course: CourseRow) => {
 <BaseLayout
   title="Cursos de tecnología | FelixPlace"
   description="Explora cursos de tecnología y aprendizaje práctico en FelixPlace."
+  canonical={new URL(`/cursos${currentPage > 1 ? `?page=${currentPage}` : ''}`, Astro.site ?? 'https://felixplace.com').toString()}
 >
   <main class="pagina">
     <header class="intro">
@@ -158,6 +167,7 @@ const precioCurso = (course: CourseRow) => {
         ))}
       </section>
     )}
+    <Pagination currentPage={currentPage} totalPages={totalPages} basePath="/cursos" />
   </main>
 </BaseLayout>
 

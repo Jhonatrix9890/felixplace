@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import Pagination from '../components/Pagination.astro';
 import { getDatabase } from '@netlify/database';
 
 export const prerender = false;
@@ -10,6 +11,14 @@ Astro.response.headers.set(
 );
 
 const db = getDatabase();
+const pageSize = 12;
+const requestedPage = Math.max(1, Number.parseInt(Astro.url.searchParams.get('page') ?? '1', 10) || 1);
+const [{ total }] = await db.sql<{ total: number | string }>`
+  SELECT COUNT(*) AS total FROM posts
+  WHERE kind = 'news' AND status = 'published'
+`;
+const totalPages = Math.max(1, Math.ceil(Number(total) / pageSize));
+const currentPage = Math.min(requestedPage, totalPages);
 
 const posts = await db.sql`
   SELECT
@@ -24,13 +33,14 @@ const posts = await db.sql`
   WHERE kind = 'news'
     AND status = 'published'
   ORDER BY published_at DESC NULLS LAST, created_at DESC
-  LIMIT 12
+  LIMIT ${pageSize} OFFSET ${(currentPage - 1) * pageSize}
 `;
 ---
 
 <BaseLayout
   title="Noticias de tecnología"
   description="Noticias de tecnología explicadas con claridad en FelixPlace."
+  canonical={new URL(`/noticias${currentPage > 1 ? `?page=${currentPage}` : ''}`, Astro.site ?? 'https://felixplace.com').toString()}
 >
   <main class="pagina">
     <header class="intro">
@@ -46,7 +56,7 @@ const posts = await db.sql`
       posts.length === 0 ? (
         <p class="vacio">Todavía no hay noticias publicadas. Vuelve pronto.</p>
       ) : (
-        <section class="cuadricula" aria-label="Noticias recientes">
+        <section class="cuadricula" aria-label={`Noticias, página ${currentPage}`}>
           {posts.map((post) => (
             <article class="tarjeta">
               <a
@@ -85,6 +95,7 @@ const posts = await db.sql`
         </section>
       )
     }
+    <Pagination currentPage={currentPage} totalPages={totalPages} basePath="/noticias" />
   </main>
 </BaseLayout>
 

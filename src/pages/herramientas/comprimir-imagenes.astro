@@ -64,6 +64,10 @@ import MemberAuth from '../../components/MemberAuth.astro';
         Selecciona una imagen para empezar.
       </p>
 
+      <div class="estado-vacio" data-image-empty>
+        <span aria-hidden="true">▧</span>
+        <p>La vista previa aparecerá aquí después de comprimir una imagen.</p>
+      </div>
       <div class="resultado" data-image-result hidden>
         <img data-image-preview alt="Vista previa de la imagen comprimida" />
         <p data-image-sizes></p>
@@ -105,6 +109,7 @@ import MemberAuth from '../../components/MemberAuth.astro';
   const boton = document.querySelector<HTMLButtonElement>('[data-compress]');
   const estado = document.querySelector<HTMLElement>('[data-image-status]');
   const resultado = document.querySelector<HTMLElement>('[data-image-result]');
+  const vacio = document.querySelector<HTMLElement>('[data-image-empty]');
   const vista = document.querySelector<HTMLImageElement>('[data-image-preview]');
   const tamanos = document.querySelector<HTMLElement>('[data-image-sizes]');
   const descarga = document.querySelector<HTMLAnchorElement>('[data-image-download]');
@@ -134,6 +139,7 @@ import MemberAuth from '../../components/MemberAuth.astro';
     if (urlResultado) URL.revokeObjectURL(urlResultado);
     urlResultado = null;
     if (resultado) resultado.hidden = true;
+    if (vacio) vacio.hidden = false;
 
     if (!archivo) {
       if (boton) boton.disabled = true;
@@ -166,6 +172,7 @@ import MemberAuth from '../../components/MemberAuth.astro';
     boton.disabled = true;
     if (selector) selector.disabled = true;
     resultado.hidden = true;
+    if (vacio) vacio.hidden = false;
     mostrarEstado('Comprimiendo imagen en este navegador…');
     let bitmap: ImageBitmap | null = null;
 
@@ -213,6 +220,7 @@ import MemberAuth from '../../components/MemberAuth.astro';
       descarga.download = `${archivoActual.name.replace(/\.[^.]+$/, '')}-comprimida.${extension}`;
       tamanos.textContent = `Original: ${formatoPeso(archivoActual.size)} · Resultado: ${formatoPeso(blob.size)} · ${ancho} × ${alto} px`;
       resultado.hidden = false;
+      if (vacio) vacio.hidden = true;
 
       const diferencia = archivoActual.size - blob.size;
       mostrarEstado(
@@ -257,6 +265,10 @@ import MemberAuth from '../../components/MemberAuth.astro';
   .estado[data-state='success'] { color: #14733d; }
   .estado[data-state='error'] { color: #b42318; }
   .resultado { display: grid; justify-items: start; gap: 10px; margin-top: 18px; }
+  .resultado[hidden], .estado-vacio[hidden] { display: none !important; }
+  .estado-vacio { display: grid; place-items: center; min-height: 150px; margin-top: 18px; padding: 22px; border: 1px dashed #cbd5e1; border-radius: 10px; background: #f8fafc; color: #647084; text-align: center; }
+  .estado-vacio span { color: #1769aa; font-size: 2rem; }
+  .estado-vacio p { margin: 8px 0 0; }
   .resultado img { max-width: 100%; max-height: 420px; padding: 8px; border: 1px solid #dce5ef; border-radius: 8px; object-fit: contain; }
   .resultado p { color: #465166; line-height: 1.5; }
   .explicacion { margin-top: 22px; }

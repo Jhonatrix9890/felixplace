@@ -1,12 +1,11 @@
 ---
 ---
 
-<section class="acceso-miembro" aria-label="Acceso de FelixPlace">
+<section class="acceso-miembro" aria-label="Acceso de FelixPlace" data-member-auth>
   <p data-member-status role="status" aria-live="polite">
     Inicia sesión con Google para participar en FelixPlace.
   </p>
-  <button type="button" data-google-login>Continuar con Google</button>
-  <button type="button" data-member-logout hidden>Cerrar sesión</button>
+  <button type="button" data-member-google-login>Continuar con Google</button>
 </section>
 
 <script>
@@ -14,32 +13,13 @@
     getMemberAuthError,
     initializeMemberAuth,
     loginMemberWithGoogle,
-    logoutMember,
     subscribeMemberAuth,
   } from '../lib/member-auth';
 
-  const status = document.querySelector<HTMLElement>('[data-member-status]');
-  const loginButton = document.querySelector<HTMLButtonElement>(
-    '[data-google-login]',
-  );
-  const logoutButton = document.querySelector<HTMLButtonElement>(
-    '[data-member-logout]',
-  );
-
-  function actualizarInterfaz(
+  function actualizarContenidoProtegido(
     user: Awaited<ReturnType<typeof initializeMemberAuth>>,
   ) {
     const signedIn = Boolean(user);
-    const displayName = user?.name || user?.email || 'lector';
-
-    if (loginButton) loginButton.hidden = signedIn;
-    if (logoutButton) logoutButton.hidden = !signedIn;
-    if (status) {
-      status.textContent = signedIn
-        ? `Sesión iniciada como ${displayName}. Ya puedes participar.`
-        : 'Inicia sesión con Google para participar en FelixPlace.';
-    }
-
     document.querySelectorAll<HTMLElement>('[data-member-only]').forEach((el) => {
       el.hidden = !signedIn;
     });
@@ -54,22 +34,38 @@
     });
   }
 
-  void initializeMemberAuth().then((user) => {
-    actualizarInterfaz(user);
-    if (getMemberAuthError() && status) {
-      status.textContent = 'No se pudo completar el acceso. Inténtalo otra vez.';
-    }
-  });
-  subscribeMemberAuth(actualizarInterfaz);
+  const instancias = document.querySelectorAll<HTMLElement>('[data-member-auth]');
 
-  loginButton?.addEventListener('click', loginMemberWithGoogle);
-  logoutButton?.addEventListener('click', async () => {
-    try {
-      await logoutMember();
-    } catch {
-      if (status) status.textContent = 'No se pudo cerrar sesión. Inténtalo de nuevo.';
+  for (const instancia of instancias) {
+    const status = instancia.querySelector<HTMLElement>('[data-member-status]');
+    const loginButton = instancia.querySelector<HTMLButtonElement>(
+      '[data-member-google-login]',
+    );
+
+    function actualizarInterfaz(
+      user: Awaited<ReturnType<typeof initializeMemberAuth>>,
+    ) {
+      const signedIn = Boolean(user);
+      const displayName = user?.name || user?.email || 'lector';
+      if (loginButton) loginButton.hidden = signedIn;
+      if (status) {
+        status.textContent = signedIn
+          ? `Sesión iniciada como ${displayName}. Ya puedes participar.`
+          : 'Inicia sesión con Google para participar en FelixPlace.';
+      }
+      actualizarContenidoProtegido(user);
     }
-  });
+
+    loginButton?.addEventListener('click', loginMemberWithGoogle);
+    void initializeMemberAuth().then((user) => {
+      actualizarInterfaz(user);
+      if (getMemberAuthError() && status) {
+        status.textContent = 'No se pudo completar el acceso. Inténtalo otra vez.';
+      }
+    });
+    subscribeMemberAuth(actualizarInterfaz);
+  }
+
 </script>
 
 <style>

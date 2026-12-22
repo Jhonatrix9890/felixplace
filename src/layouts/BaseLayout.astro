@@ -8,6 +8,8 @@ interface Props {
   ogImageAlt?: string;
 }
 
+import MemberHeader from '../components/MemberHeader.astro';
+
 const {
   title = 'FelixPlace | Tecnología para todos',
   description = 'Noticias y tutoriales de tecnología explicados de forma clara.',
@@ -97,6 +99,7 @@ const anio = new Date().getFullYear();
             <span>Buscar</span>
           </a>
         </nav>
+        <MemberHeader />
       </div>
     </header>
 

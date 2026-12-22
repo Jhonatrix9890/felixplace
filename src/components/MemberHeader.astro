@@ -1,0 +1,102 @@
+---
+---
+
+<div class="cuenta-lectora" aria-label="Cuenta de lector">
+  <span data-header-account-status role="status" aria-live="polite">
+    Cargando cuenta…
+  </span>
+  <button type="button" data-header-google-login hidden>
+    Continuar con Google
+  </button>
+  <button type="button" data-header-logout hidden>Cerrar sesión</button>
+</div>
+
+<script>
+  import {
+    getMemberAuthError,
+    initializeMemberAuth,
+    loginMemberWithGoogle,
+    logoutMember,
+    subscribeMemberAuth,
+  } from '../lib/member-auth';
+
+  const status = document.querySelector<HTMLElement>(
+    '[data-header-account-status]',
+  );
+  const loginButton = document.querySelector<HTMLButtonElement>(
+    '[data-header-google-login]',
+  );
+  const logoutButton = document.querySelector<HTMLButtonElement>(
+    '[data-header-logout]',
+  );
+
+  function render(user: Awaited<ReturnType<typeof initializeMemberAuth>>) {
+    const name = user?.name?.trim() || user?.email?.split('@')[0] || 'lector';
+    if (status) status.textContent = user ? `Hola, ${name}` : 'Participa en FelixPlace';
+    if (loginButton) loginButton.hidden = Boolean(user);
+    if (logoutButton) logoutButton.hidden = !user;
+  }
+
+  loginButton?.addEventListener('click', loginMemberWithGoogle);
+  logoutButton?.addEventListener('click', async () => {
+    try {
+      await logoutMember();
+    } catch {
+      if (status) status.textContent = 'No se pudo cerrar sesión. Inténtalo de nuevo.';
+    }
+  });
+
+  void initializeMemberAuth().then((user) => {
+    const error = getMemberAuthError();
+    render(user);
+    if (error && status) status.textContent = 'No se pudo completar el acceso. Inténtalo otra vez.';
+  });
+  subscribeMemberAuth(render);
+</script>
+
+<style>
+  .cuenta-lectora {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    min-width: 0;
+    color: #fff;
+    font-size: 0.9rem;
+  }
+
+  .cuenta-lectora span {
+    max-width: 180px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .cuenta-lectora button {
+    padding: 8px 11px;
+    border: 1px solid rgb(255 255 255 / 45%);
+    border-radius: 7px;
+    background: transparent;
+    color: #fff;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .cuenta-lectora button:hover {
+    background: rgb(255 255 255 / 12%);
+  }
+
+  .cuenta-lectora button:focus-visible {
+    outline: 3px solid #16c8ee;
+    outline-offset: 3px;
+  }
+
+  @media (max-width: 760px) {
+    .cuenta-lectora {
+      justify-content: flex-start;
+      width: 100%;
+      padding: 0 0 12px;
+    }
+  }
+</style>

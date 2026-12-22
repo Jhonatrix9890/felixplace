@@ -1,14 +1,51 @@
 ---
 ---
 
-<div class="cuenta-lectora" aria-label="Cuenta de lector">
-  <span data-header-account-status role="status" aria-live="polite">
-    Cargando cuenta…
-  </span>
-  <button type="button" data-header-google-login hidden>
-    Continuar con Google
+<div class="cuenta-lectora">
+  <button class="iniciar-sesion" type="button" data-open-login>
+    Iniciar sesión
   </button>
-  <button type="button" data-header-logout hidden>Cerrar sesión</button>
+
+  <dialog class="dialogo-acceso" data-login-dialog aria-labelledby="login-title">
+    <button
+      class="cerrar-dialogo"
+      type="button"
+      data-close-login
+      aria-label="Cerrar ventana"
+    >×</button>
+    <p class="etiqueta">FELIXPLACE</p>
+    <h2 id="login-title">Inicia sesión para participar</h2>
+    <p class="descripcion">
+      Accede para comentar, enviar sugerencias y utilizar las herramientas.
+    </p>
+    <button class="google-login" type="button" data-google-login>
+      <span class="google-g" aria-hidden="true">G</span>
+      Continuar con Google
+    </button>
+    <p class="mensaje-acceso" data-login-status role="status" aria-live="polite"></p>
+  </dialog>
+
+  <div class="menu-lector" data-user-menu hidden>
+    <button
+      class="boton-lector"
+      type="button"
+      data-user-toggle
+      aria-expanded="false"
+      aria-haspopup="true"
+      aria-label="Abrir opciones de cuenta"
+    >
+      <img data-user-avatar alt="" hidden />
+      <span class="iniciales" data-user-initials aria-hidden="true">F</span>
+      <span class="nombre-lector" data-user-name></span>
+      <svg class="flecha" viewBox="0 0 16 16" aria-hidden="true">
+        <path d="m3 6 5 5 5-5" />
+      </svg>
+    </button>
+    <div class="desplegable" data-user-dropdown hidden>
+      <p data-user-email></p>
+      <button type="button" data-member-logout>Cerrar sesión</button>
+    </div>
+  </div>
 </div>
 
 <script>
@@ -20,62 +57,123 @@
     subscribeMemberAuth,
   } from '../lib/member-auth';
 
-  const status = document.querySelector<HTMLElement>(
-    '[data-header-account-status]',
-  );
-  const loginButton = document.querySelector<HTMLButtonElement>(
-    '[data-header-google-login]',
-  );
-  const logoutButton = document.querySelector<HTMLButtonElement>(
-    '[data-header-logout]',
-  );
+  const loginTrigger = document.querySelector<HTMLButtonElement>('[data-open-login]');
+  const loginDialog = document.querySelector<HTMLDialogElement>('[data-login-dialog]');
+  const closeDialog = document.querySelector<HTMLButtonElement>('[data-close-login]');
+  const googleButton = document.querySelector<HTMLButtonElement>('[data-google-login]');
+  const loginStatus = document.querySelector<HTMLElement>('[data-login-status]');
+  const userMenu = document.querySelector<HTMLElement>('[data-user-menu]');
+  const userToggle = document.querySelector<HTMLButtonElement>('[data-user-toggle]');
+  const userDropdown = document.querySelector<HTMLElement>('[data-user-dropdown]');
+  const userName = document.querySelector<HTMLElement>('[data-user-name]');
+  const userEmail = document.querySelector<HTMLElement>('[data-user-email]');
+  const initials = document.querySelector<HTMLElement>('[data-user-initials]');
+  const avatar = document.querySelector<HTMLImageElement>('[data-user-avatar]');
+  const logoutButton = document.querySelector<HTMLButtonElement>('[data-member-logout]');
 
-  function render(user: Awaited<ReturnType<typeof initializeMemberAuth>>) {
-    const name = user?.name?.trim() || user?.email?.split('@')[0] || 'lector';
-    if (status) status.textContent = user ? `Hola, ${name}` : 'Participa en FelixPlace';
-    if (loginButton) loginButton.hidden = Boolean(user);
-    if (logoutButton) logoutButton.hidden = !user;
+  function closeDropdown() {
+    if (!userDropdown || !userToggle) return;
+    userDropdown.hidden = true;
+    userToggle.setAttribute('aria-expanded', 'false');
   }
 
-  loginButton?.addEventListener('click', loginMemberWithGoogle);
+  function render(user: Awaited<ReturnType<typeof initializeMemberAuth>>) {
+    const signedIn = Boolean(user);
+    const name = user?.name?.trim() || user?.email?.split('@')[0] || 'Lector';
+
+    if (loginTrigger) loginTrigger.hidden = signedIn;
+    if (userMenu) userMenu.hidden = !signedIn;
+    if (userName) userName.textContent = name;
+    if (userEmail) userEmail.textContent = user?.email || '';
+
+    const initialsText = name
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0])
+      .join('')
+      .toUpperCase();
+    if (initials) initials.textContent = initialsText || 'F';
+
+    const pictureUrl = user?.pictureUrl;
+    let securePicture = '';
+    if (pictureUrl) {
+      try {
+        const parsedPicture = new URL(pictureUrl);
+        if (parsedPicture.protocol === 'https:') securePicture = parsedPicture.toString();
+      } catch {
+        securePicture = '';
+      }
+    }
+
+    if (avatar) {
+      avatar.hidden = !securePicture;
+      if (securePicture) avatar.src = securePicture;
+      else avatar.removeAttribute('src');
+    }
+    if (initials) initials.hidden = Boolean(securePicture);
+    if (!signedIn) closeDropdown();
+  }
+
+  loginTrigger?.addEventListener('click', () => loginDialog?.showModal());
+  closeDialog?.addEventListener('click', () => loginDialog?.close());
+  loginDialog?.addEventListener('click', (event) => {
+    if (event.target === loginDialog) loginDialog.close();
+  });
+
+  googleButton?.addEventListener('click', () => {
+    if (loginStatus) loginStatus.textContent = 'Conectando con Google…';
+    loginMemberWithGoogle();
+  });
+
+  userToggle?.addEventListener('click', () => {
+    if (!userDropdown || !userToggle) return;
+    const isOpen = !userDropdown.hidden;
+    userDropdown.hidden = isOpen;
+    userToggle.setAttribute('aria-expanded', String(!isOpen));
+  });
+
+  document.addEventListener('click', (event) => {
+    if (event.target instanceof Node && !userMenu?.contains(event.target)) {
+      closeDropdown();
+    }
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') closeDropdown();
+  });
+
   logoutButton?.addEventListener('click', async () => {
     try {
       await logoutMember();
     } catch {
-      if (status) status.textContent = 'No se pudo cerrar sesión. Inténtalo de nuevo.';
+      if (userEmail) userEmail.textContent = 'No se pudo cerrar sesión. Inténtalo de nuevo.';
     }
   });
 
   void initializeMemberAuth().then((user) => {
-    const error = getMemberAuthError();
     render(user);
-    if (error && status) status.textContent = 'No se pudo completar el acceso. Inténtalo otra vez.';
+    if (getMemberAuthError() && loginStatus) {
+      loginStatus.textContent = 'No se pudo completar el acceso. Inténtalo otra vez.';
+      loginDialog?.showModal();
+    }
   });
   subscribeMemberAuth(render);
 </script>
 
 <style>
   .cuenta-lectora {
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: flex-end;
-    gap: 8px;
-    min-width: 0;
-    color: #fff;
-    font-size: 0.9rem;
+    flex: 0 0 auto;
   }
 
-  .cuenta-lectora span {
-    max-width: 180px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .cuenta-lectora button {
-    padding: 8px 11px;
-    border: 1px solid rgb(255 255 255 / 45%);
-    border-radius: 7px;
+  .iniciar-sesion,
+  .boton-lector {
+    min-height: 42px;
+    border: 1px solid rgb(255 255 255 / 42%);
+    border-radius: 9px;
     background: transparent;
     color: #fff;
     font: inherit;
@@ -83,11 +181,183 @@
     cursor: pointer;
   }
 
-  .cuenta-lectora button:hover {
-    background: rgb(255 255 255 / 12%);
+  .iniciar-sesion {
+    padding: 9px 15px;
+    white-space: nowrap;
   }
 
-  .cuenta-lectora button:focus-visible {
+  .iniciar-sesion:hover,
+  .boton-lector:hover {
+    background: rgb(255 255 255 / 11%);
+  }
+
+  .boton-lector {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    max-width: 210px;
+    padding: 5px 9px 5px 5px;
+  }
+
+  .boton-lector img,
+  .iniciales {
+    width: 32px;
+    height: 32px;
+    flex: 0 0 32px;
+    border-radius: 50%;
+  }
+
+  .boton-lector img {
+    object-fit: cover;
+    background: #fff;
+  }
+
+  .iniciales {
+    display: grid;
+    place-items: center;
+    background: #16c8ee;
+    color: #081a3b;
+    font-size: 0.82rem;
+  }
+
+  .nombre-lector {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .flecha {
+    width: 15px;
+    height: 15px;
+    flex: 0 0 15px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+  }
+
+  .desplegable {
+    position: absolute;
+    z-index: 20;
+    top: calc(100% + 10px);
+    right: 0;
+    width: min(260px, calc(100vw - 32px));
+    padding: 12px;
+    border: 1px solid #dce5ef;
+    border-radius: 10px;
+    background: #fff;
+    box-shadow: 0 12px 30px rgb(8 26 59 / 20%);
+    color: #172033;
+  }
+
+  .desplegable p {
+    margin: 3px 6px 10px;
+    overflow-wrap: anywhere;
+    color: #596579;
+    font-size: 0.88rem;
+  }
+
+  .desplegable button {
+    width: 100%;
+    padding: 10px;
+    border: 0;
+    border-radius: 7px;
+    background: #f1f5f9;
+    color: #172033;
+    text-align: left;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .desplegable button:hover {
+    background: #e2eaf3;
+  }
+
+  .dialogo-acceso {
+    position: fixed;
+    width: min(420px, calc(100vw - 32px));
+    padding: 30px;
+    border: 1px solid #dce5ef;
+    border-radius: 16px;
+    background: #fff;
+    color: #172033;
+    box-shadow: 0 24px 70px rgb(8 26 59 / 25%);
+  }
+
+  .dialogo-acceso::backdrop {
+    background: rgb(8 26 59 / 62%);
+    backdrop-filter: blur(3px);
+  }
+
+  .cerrar-dialogo {
+    position: absolute;
+    top: 10px;
+    right: 12px;
+    width: 36px;
+    height: 36px;
+    border: 0;
+    border-radius: 50%;
+    background: #f1f5f9;
+    color: #465166;
+    font-size: 1.5rem;
+    cursor: pointer;
+  }
+
+  .etiqueta {
+    margin: 0 0 8px;
+    color: #1769aa;
+    font-size: 0.78rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+  }
+
+  .dialogo-acceso h2 {
+    margin: 0 25px 8px 0;
+    color: #172033;
+    font-size: 1.45rem;
+  }
+
+  .descripcion {
+    margin: 0 0 22px;
+    color: #596579;
+    line-height: 1.55;
+  }
+
+  .google-login {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+    padding: 12px 16px;
+    border: 1px solid #d5dbe5;
+    border-radius: 8px;
+    background: #fff;
+    color: #263243;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .google-login:hover {
+    background: #f6f8fb;
+  }
+
+  .google-g {
+    color: #4285f4;
+    font-size: 1.2rem;
+    font-weight: 800;
+  }
+
+  .mensaje-acceso {
+    min-height: 1.2em;
+    margin: 10px 0 0;
+    color: #596579;
+    font-size: 0.85rem;
+    text-align: center;
+  }
+
+  button:focus-visible {
     outline: 3px solid #16c8ee;
     outline-offset: 3px;
   }
@@ -96,7 +366,7 @@
     .cuenta-lectora {
       justify-content: flex-start;
       width: 100%;
-      padding: 0 0 12px;
+      padding: 0 0 10px;
     }
   }
 </style>

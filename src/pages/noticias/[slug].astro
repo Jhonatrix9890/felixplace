@@ -7,6 +7,7 @@ import { actions } from 'astro:actions';
 import { marked } from 'marked';
 import sanitizeHtml from 'sanitize-html';
 import ShareBar from '../../components/ShareBar.astro';
+import RelatedPosts from '../../components/RelatedPosts.astro';
 
 const slug = Astro.params.slug ?? '';
 const db = getDatabase();
@@ -44,6 +45,24 @@ const comments = post
         AND status = 'approved'
       ORDER BY created_at ASC
       LIMIT 50
+    `
+  : [];
+
+const relatedPosts = post
+  ? await db.sql`
+      SELECT title, slug, description, image_url, image_alt
+      FROM posts
+      WHERE kind = 'news'
+        AND status = 'published'
+        AND id <> ${post.id}
+      ORDER BY
+        CASE
+          WHEN ${post.category}::text IS NOT NULL AND category = ${post.category} THEN 0
+          ELSE 1
+        END,
+        published_at DESC NULLS LAST,
+        created_at DESC
+      LIMIT 3
     `
   : [];
 
@@ -148,6 +167,7 @@ const articleHtml = post
           <div class="contenido" set:html={articleHtml}></div>
         </article>
         <ShareBar url={canonicalUrl} title={post.title} />
+        <RelatedPosts posts={relatedPosts} kind="noticias" />
         <section class="comentarios">
           <h2>Comentarios</h2>
           <p class="ayuda">

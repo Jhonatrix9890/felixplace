@@ -91,6 +91,13 @@ const commentResult = Astro.getActionResult(actions.submitComment);
 const commentError = commentResult?.error?.message;
 const commentSent = Boolean(commentResult?.data);
 
+if (post && !commentError && !commentSent) {
+  Astro.response.headers.set(
+    'Netlify-CDN-Cache-Control',
+    'public, s-maxage=300, stale-while-revalidate=300, durable',
+  );
+}
+
 const pageTitle = post?.seo_title || post?.title || 'Tutorial no encontrado';
 const pageDescription =
   post?.seo_description ||

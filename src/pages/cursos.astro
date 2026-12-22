@@ -4,6 +4,11 @@ export const prerender = false;
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { getDatabase } from '@netlify/database';
 
+Astro.response.headers.set(
+  'Netlify-CDN-Cache-Control',
+  'public, s-maxage=300, stale-while-revalidate=300, durable',
+);
+
 type CourseRow = {
   title: string;
   slug: string;

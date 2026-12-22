@@ -1,0 +1,128 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="Herramientas digitales gratuitas | FelixPlace"
+  description="Utilidades digitales sencillas de FelixPlace para resolver tareas cotidianas. Empieza con nuestro formateador JSON online."
+>
+  <main class="pagina">
+    <header class="intro">
+      <p class="etiqueta">UTILIDADES DIGITALES</p>
+      <h1>Herramientas gratuitas en línea</h1>
+      <p>
+        Utilidades prácticas para tareas digitales cotidianas. No necesitas
+        instalar programas; inicia sesión con Google para usarlas.
+      </p>
+    </header>
+
+    <section class="catalogo" aria-label="Herramientas disponibles">
+      <article class="herramienta">
+        <div aria-hidden="true" class="icono">{ }</div>
+        <h2><a href="/herramientas/formatear-json">Formatear JSON</a></h2>
+        <p>
+          Ordena y valida datos JSON para leerlos con mayor facilidad. El
+          contenido se procesa en tu navegador y no se envía a FelixPlace.
+        </p>
+        <a class="enlace" href="/herramientas/formatear-json">
+          Abrir formateador →
+        </a>
+      </article>
+    </section>
+
+    <section class="info">
+      <h2>¿Qué es JSON?</h2>
+      <p>
+        JSON es un formato de texto usado para intercambiar y organizar datos
+        entre aplicaciones. Un formateador agrega sangría y saltos de línea para
+        que su estructura sea más fácil de revisar. También detecta errores de
+        sintaxis, como comas adicionales, comillas faltantes o llaves sin cerrar.
+      </p>
+      <h2>Herramientas en preparación</h2>
+      <p>
+        Estamos preparando más utilidades para FelixPlace. Puedes enviarnos una
+        sugerencia desde la sección de <a href="/contacto">contacto</a>.
+      </p>
+    </section>
+  </main>
+</BaseLayout>
+
+<style>
+  .pagina {
+    width: min(1000px, calc(100% - 40px));
+    margin: 0 auto;
+    padding: 52px 0 32px;
+  }
+
+  .intro {
+    max-width: 760px;
+    margin: 0 auto 32px;
+    text-align: center;
+  }
+
+  .etiqueta {
+    color: #1769aa;
+    font-size: 0.84rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+  }
+
+  h1 {
+    margin: 10px 0;
+    color: #102247;
+    font-size: clamp(2rem, 6vw, 3.2rem);
+    line-height: 1.12;
+  }
+
+  .intro > p:last-child,
+  .herramienta p,
+  .info p {
+    color: #526075;
+    line-height: 1.7;
+  }
+
+  .catalogo {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+    gap: 18px;
+  }
+
+  .herramienta,
+  .info {
+    padding: 24px;
+    border: 1px solid #dce5ef;
+    border-radius: 12px;
+    background: #fff;
+  }
+
+  .icono {
+    color: #1769aa;
+    font-family: monospace;
+    font-size: 2rem;
+    font-weight: 800;
+  }
+
+  h2 {
+    color: #102247;
+    font-size: 1.35rem;
+  }
+
+  a {
+    color: #1769aa;
+    font-weight: 700;
+  }
+
+  .herramienta h2 a {
+    color: #102247;
+    text-decoration: none;
+  }
+
+  .info {
+    margin-top: 22px;
+  }
+
+  @media (max-width: 600px) {
+    .pagina { padding-top: 34px; }
+    .herramienta, .info { padding: 20px; }
+  }
+</style>

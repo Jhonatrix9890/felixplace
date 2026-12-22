@@ -113,8 +113,13 @@ const anio = new Date().getFullYear();
 
     <footer class="pie">
       <div class="pie-interior">
-        <a class="marca-pie" href="/">FelixPlace</a>
-        <p>Tecnología explicada de forma clara para todos.</p>
+        <div class="pie-cabecera">
+          <div class="pie-identidad">
+            <a class="marca-pie" href="/">FelixPlace</a>
+            <p>Tecnología explicada de forma clara para todos.</p>
+          </div>
+          <DonationButton />
+        </div>
 
         <nav class="navegacion-pie" aria-label="Navegación del pie de página">
           <a href="/">Inicio</a>
@@ -175,8 +180,6 @@ const anio = new Date().getFullYear();
             <span>TikTok</span>
           </a>
         </nav>
-
-        <DonationButton />
 
         <small>© {anio} FelixPlace. Todos los derechos reservados.</small>
       </div>
@@ -353,6 +356,29 @@ const anio = new Date().getFullYear();
     font-size: 1.2rem;
     font-weight: 800;
     text-decoration: none;
+  }
+
+  .pie-cabecera {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    margin-bottom: 18px;
+  }
+
+  .pie-identidad p {
+    margin-bottom: 0;
+  }
+
+  @media (max-width: 600px) {
+    .pie-cabecera {
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .pie-identidad {
+      min-width: 0;
+    }
   }
 
   .pie p {

@@ -1,0 +1,128 @@
+<aside class="aviso-cookies" data-cookie-notice hidden aria-label="Aviso sobre cookies">
+  <div class="aviso-contenido">
+    <div>
+      <p class="aviso-titulo">Aviso sobre cookies</p>
+      <p class="aviso-texto">
+        FelixPlace y algunos servicios externos, como Google AdSense y YouTube,
+        pueden usar cookies o tecnologías similares. Consulta qué servicios usamos
+        y cómo administrarlas en nuestra <a href="/cookies">política de cookies</a>.
+      </p>
+    </div>
+    <button class="aviso-cerrar" type="button" data-cookie-dismiss>
+      Entendido
+    </button>
+  </div>
+</aside>
+
+<script is:inline>
+  (() => {
+    const notice = document.querySelector('[data-cookie-notice]');
+    const dismissButton = document.querySelector('[data-cookie-dismiss]');
+    const storageKey = 'felixplace-cookie-notice-seen-v1';
+
+    if (!(notice instanceof HTMLElement) || !(dismissButton instanceof HTMLButtonElement)) return;
+
+    try {
+      if (window.localStorage.getItem(storageKey) !== '1') {
+        notice.hidden = false;
+      }
+    } catch {
+      // If storage is unavailable, the notice remains visible and can still be dismissed for this page view.
+      notice.hidden = false;
+    }
+
+    dismissButton.addEventListener('click', () => {
+      notice.hidden = true;
+      try {
+        window.localStorage.setItem(storageKey, '1');
+      } catch {
+        // Dismissal still works for the current page view when storage is unavailable.
+      }
+    });
+  })();
+</script>
+
+<style>
+  .aviso-cookies {
+    position: fixed;
+    z-index: 1000;
+    right: 20px;
+    bottom: 20px;
+    left: 20px;
+    width: min(760px, calc(100% - 40px));
+    margin-inline: auto;
+    padding: 18px 20px;
+    border: 1px solid #cbd5e1;
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: 0 12px 36px rgb(16 34 71 / 20%);
+    color: #172033;
+  }
+
+  .aviso-contenido {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+  }
+
+  .aviso-titulo {
+    margin: 0 0 5px;
+    font-weight: 800;
+  }
+
+  .aviso-texto {
+    margin: 0;
+    color: #465166;
+    font-size: 0.94rem;
+    line-height: 1.55;
+  }
+
+  .aviso-texto a {
+    color: #1769aa;
+    font-weight: 700;
+  }
+
+  .aviso-cerrar {
+    flex: 0 0 auto;
+    min-height: 44px;
+    padding: 0 18px;
+    border: 0;
+    border-radius: 8px;
+    background: #1769aa;
+    color: #fff;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .aviso-cerrar:hover {
+    background: #12588f;
+  }
+
+  .aviso-cerrar:focus-visible,
+  .aviso-texto a:focus-visible {
+    outline: 3px solid #20c5e8;
+    outline-offset: 3px;
+  }
+
+  @media (max-width: 600px) {
+    .aviso-cookies {
+      right: 12px;
+      bottom: 12px;
+      left: 12px;
+      width: auto;
+      padding: 16px;
+    }
+
+    .aviso-contenido {
+      align-items: stretch;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .aviso-cerrar {
+      align-self: flex-end;
+    }
+  }
+</style>

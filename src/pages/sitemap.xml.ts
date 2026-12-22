@@ -40,6 +40,7 @@ export const GET: APIRoute = async ({ url }) => {
     '/cursos',
     '/herramientas',
     '/herramientas/formatear-json',
+    '/herramientas/generar-contrasena',
     '/sobre-felixplace',
     '/contacto',
     '/privacidad',

@@ -9,6 +9,7 @@ interface Props {
 }
 
 import MemberHeader from '../components/MemberHeader.astro';
+import CookieNotice from '../components/CookieNotice.astro';
 
 const {
   title = 'FelixPlace | Tecnología para todos',
@@ -106,6 +107,8 @@ const anio = new Date().getFullYear();
     <div id="contenido">
       <slot />
     </div>
+
+    <CookieNotice />
 
     <footer class="pie">
       <div class="pie-interior">

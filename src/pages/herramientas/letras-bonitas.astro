@@ -1,0 +1,188 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import MemberAuth from '../../components/MemberAuth.astro';
+---
+
+<BaseLayout
+  title="Letras bonitas para copiar | FelixPlace"
+  description="Convierte letras y números a estilos Unicode como negrita, monoespaciado o ancho completo. Crea texto para copiar en tus publicaciones."
+>
+  <main class="pagina">
+    <nav class="miga" aria-label="Ruta de navegación">
+      <a href="/herramientas">Herramientas</a><span aria-hidden="true">/</span>
+      <span>Letras bonitas</span>
+    </nav>
+
+    <header class="intro">
+      <p class="etiqueta">HERRAMIENTA GRATUITA</p>
+      <h1>Letras bonitas para copiar</h1>
+      <p>
+        Convierte letras y números a estilos Unicode para tus mensajes,
+        publicaciones o perfiles. El texto se transforma en tu navegador.
+      </p>
+    </header>
+
+    <MemberAuth />
+
+    <section class="convertidor" data-member-only hidden>
+      <label for="texto-normal">Escribe tu texto</label>
+      <textarea
+        id="texto-normal"
+        maxlength="500"
+        rows="4"
+        placeholder="Escribe aquí el texto que quieres transformar"
+      ></textarea>
+
+      <label for="estilo-texto">Estilo</label>
+      <select id="estilo-texto">
+        <option value="bold">Negrita matemática</option>
+        <option value="mono">Monoespaciado</option>
+        <option value="fullwidth">Ancho completo</option>
+      </select>
+
+      <div class="acciones">
+        <button type="button" data-transform>Transformar texto</button>
+        <button type="button" class="secundario" data-clear>Limpiar</button>
+      </div>
+
+      <p class="estado" data-text-status role="status" aria-live="polite">
+        Escribe un texto para empezar.
+      </p>
+
+      <label for="texto-transformado">Resultado</label>
+      <textarea
+        id="texto-transformado"
+        rows="4"
+        readonly
+        aria-label="Texto transformado"
+      ></textarea>
+      <button type="button" class="secundario copiar" data-copy disabled>
+        Copiar resultado
+      </button>
+    </section>
+
+    <section class="explicacion">
+      <h2>Qué significa “letras bonitas”</h2>
+      <p>
+        Esta herramienta sustituye letras y números básicos por caracteres
+        Unicode visualmente distintos. No cambia la fuente de una página ni
+        agrega formato real: crea otros símbolos que puedes copiar y pegar.
+      </p>
+      <h2>Compatibilidad y accesibilidad</h2>
+      <p>
+        Cada aplicación y dispositivo puede mostrar estos caracteres de manera
+        diferente. El texto transformado también puede ser más difícil de leer
+        con lectores de pantalla o de encontrar mediante búsquedas. Para títulos
+        importantes, nombres y mensajes de accesibilidad, usa texto normal.
+      </p>
+      <p>
+        Los acentos, la letra ñ, los emojis y otros símbolos se conservan sin
+        transformar.
+      </p>
+    </section>
+  </main>
+</BaseLayout>
+
+<script>
+  const entrada = document.querySelector<HTMLTextAreaElement>('#texto-normal');
+  const estilo = document.querySelector<HTMLSelectElement>('#estilo-texto');
+  const salida = document.querySelector<HTMLTextAreaElement>('#texto-transformado');
+  const estado = document.querySelector<HTMLElement>('[data-text-status]');
+  const copiar = document.querySelector<HTMLButtonElement>('[data-copy]');
+
+  const bases = {
+    bold: { upper: 0x1d400, lower: 0x1d41a, digit: 0x1d7ce },
+    mono: { upper: 0x1d670, lower: 0x1d68a, digit: 0x1d7f6 },
+    fullwidth: { upper: 0xff21, lower: 0xff41, digit: 0xff10 },
+  } as const;
+
+  function convertir(texto: string, tipo: keyof typeof bases) {
+    const base = bases[tipo];
+    return Array.from(texto, (caracter) => {
+      const codigo = caracter.codePointAt(0) ?? 0;
+      if (codigo >= 65 && codigo <= 90) {
+        return String.fromCodePoint(base.upper + codigo - 65);
+      }
+      if (codigo >= 97 && codigo <= 122) {
+        return String.fromCodePoint(base.lower + codigo - 97);
+      }
+      if (codigo >= 48 && codigo <= 57) {
+        return String.fromCodePoint(base.digit + codigo - 48);
+      }
+      return caracter;
+    }).join('');
+  }
+
+  document.querySelector('[data-transform]')?.addEventListener('click', () => {
+    if (!entrada || !estilo || !salida || !estado || !copiar) return;
+    const texto = entrada.value;
+    if (!texto.trim()) {
+      salida.value = '';
+      copiar.disabled = true;
+      estado.textContent = 'Escribe un texto para empezar.';
+      estado.dataset.state = 'error';
+      entrada.focus();
+      return;
+    }
+
+    salida.value = convertir(texto, estilo.value as keyof typeof bases);
+    copiar.disabled = false;
+    estado.textContent = 'Texto transformado. Puedes copiar el resultado.';
+    estado.dataset.state = 'success';
+  });
+
+  document.querySelector('[data-clear]')?.addEventListener('click', () => {
+    if (entrada) entrada.value = '';
+    if (salida) salida.value = '';
+    if (copiar) copiar.disabled = true;
+    if (estado) {
+      estado.textContent = 'Escribe un texto para empezar.';
+      estado.dataset.state = 'neutral';
+    }
+    entrada?.focus();
+  });
+
+  copiar?.addEventListener('click', async () => {
+    if (!salida?.value || !estado) return;
+    try {
+      await navigator.clipboard.writeText(salida.value);
+      estado.textContent = 'Resultado copiado al portapapeles.';
+      estado.dataset.state = 'success';
+    } catch {
+      salida.focus();
+      salida.select();
+      estado.textContent = 'Seleccioné el resultado; cópialo con Ctrl+C.';
+      estado.dataset.state = 'neutral';
+    }
+  });
+</script>
+
+<style>
+  .pagina { width: min(900px, calc(100% - 40px)); margin: 0 auto; padding: 42px 0 32px; }
+  .miga { display: flex; gap: 10px; color: #647084; font-size: 0.92rem; }
+  .miga a { color: #1769aa; }
+  .intro { margin: 26px 0; }
+  .etiqueta { color: #1769aa; font-size: 0.82rem; font-weight: 800; letter-spacing: 0.08em; }
+  h1 { margin: 8px 0; color: #102247; font-size: clamp(2rem, 6vw, 3.1rem); line-height: 1.12; }
+  .intro > p:last-child, .explicacion p { color: #526075; line-height: 1.7; }
+  .convertidor, .explicacion { padding: 22px; border: 1px solid #dce5ef; border-radius: 12px; background: #fff; }
+  .convertidor > label { display: block; margin: 16px 0 8px; color: #172033; font-weight: 700; }
+  .convertidor > label:first-child { margin-top: 0; }
+  textarea, select { display: block; width: 100%; padding: 12px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; color: #172033; font: inherit; line-height: 1.5; }
+  textarea { resize: vertical; }
+  #texto-transformado { font-size: 1.15rem; }
+  .acciones { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+  button { min-height: 42px; padding: 10px 14px; border: 0; border-radius: 8px; background: #1769aa; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+  button:hover { background: #12578f; }
+  button:disabled { cursor: not-allowed; opacity: 0.55; }
+  button.secundario { border: 1px solid #cbd5e1; background: #fff; color: #172033; }
+  button.secundario:hover { background: #f1f5f9; }
+  .estado { min-height: 24px; color: #526075; line-height: 1.5; }
+  .estado[data-state='success'] { color: #14733d; }
+  .estado[data-state='error'] { color: #b42318; }
+  .copiar { margin-top: 10px; }
+  .explicacion { margin-top: 22px; }
+  .explicacion h2 { margin-top: 24px; color: #102247; font-size: 1.25rem; }
+  .explicacion h2:first-child { margin-top: 0; }
+  @media (max-width: 600px) { .pagina { width: min(100% - 32px, 900px); padding-top: 28px; } .convertidor, .explicacion { padding: 18px; } }
+</style>

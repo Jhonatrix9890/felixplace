@@ -1,0 +1,236 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import MemberAuth from '../../components/MemberAuth.astro';
+---
+
+<BaseLayout
+  title="Convertir imágenes PNG, WebP y JPEG | FelixPlace"
+  description="Convierte imágenes entre PNG, WebP y JPEG en tu navegador. Conserva las dimensiones y descarga el archivo convertido sin subirlo a FelixPlace."
+>
+  <main class="pagina">
+    <nav class="miga" aria-label="Ruta de navegación">
+      <a href="/herramientas">Herramientas</a><span aria-hidden="true">/</span>
+      <span>Convertir imágenes</span>
+    </nav>
+    <header class="intro">
+      <p class="etiqueta">HERRAMIENTA GRATUITA</p>
+      <h1>Convertir imágenes</h1>
+      <p>
+        Cambia una imagen entre PNG, WebP y JPEG y descárgala sin instalar
+        programas. La conversión ocurre en tu navegador.
+      </p>
+    </header>
+
+    <MemberAuth />
+
+    <section class="convertidor" data-member-only hidden>
+      <label class="campo" for="convert-file">Selecciona una imagen</label>
+      <input
+        id="convert-file"
+        type="file"
+        accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
+      />
+      <p class="nota">Formatos admitidos: PNG, WebP y JPEG. Tamaño máximo: 20 MB.</p>
+
+      <label class="campo" for="convert-format">Formato de salida</label>
+      <select id="convert-format">
+        <option value="image/png">PNG</option>
+        <option value="image/webp">WebP</option>
+        <option value="image/jpeg">JPEG</option>
+      </select>
+
+      <label class="campo calidad" for="convert-quality">
+        Calidad para WebP o JPEG: <span data-quality>85</span>%
+        <input id="convert-quality" type="range" min="30" max="100" value="85" />
+      </label>
+
+      <button type="button" data-convert disabled>Convertir imagen</button>
+      <p class="estado" data-convert-status role="status" aria-live="polite">
+        Selecciona una imagen para empezar.
+      </p>
+
+      <div class="resultado" data-convert-result hidden>
+        <img data-convert-preview alt="Vista previa de la imagen convertida" />
+        <p data-convert-info></p>
+        <a class="descargar" data-convert-download download>
+          Descargar imagen convertida
+        </a>
+      </div>
+    </section>
+
+    <section class="explicacion">
+      <h2>Cuándo usar PNG, WebP o JPEG</h2>
+      <p>
+        PNG conserva transparencias y es útil para gráficos o capturas. WebP
+        suele reducir el tamaño y también admite transparencias. JPEG es
+        compatible con muchos dispositivos y funciona bien con fotografías, pero
+        no conserva transparencias.
+      </p>
+      <h2>Privacidad y dimensiones</h2>
+      <p>
+        El archivo se convierte dentro del navegador y no se envía a FelixPlace.
+        La conversión conserva las dimensiones originales y puede eliminar
+        metadatos del archivo. Al convertir a JPEG, las áreas transparentes se
+        rellenan de blanco.
+      </p>
+    </section>
+  </main>
+</BaseLayout>
+
+<script>
+  const selector = document.querySelector<HTMLInputElement>('#convert-file');
+  const formato = document.querySelector<HTMLSelectElement>('#convert-format');
+  const calidad = document.querySelector<HTMLInputElement>('#convert-quality');
+  const valorCalidad = document.querySelector<HTMLElement>('[data-quality]');
+  const boton = document.querySelector<HTMLButtonElement>('[data-convert]');
+  const estado = document.querySelector<HTMLElement>('[data-convert-status]');
+  const resultado = document.querySelector<HTMLElement>('[data-convert-result]');
+  const vista = document.querySelector<HTMLImageElement>('[data-convert-preview]');
+  const info = document.querySelector<HTMLElement>('[data-convert-info]');
+  const descarga = document.querySelector<HTMLAnchorElement>('[data-convert-download]');
+
+  const MAX_BYTES = 20 * 1024 * 1024;
+  const MIMES = new Set(['image/png', 'image/jpeg', 'image/webp']);
+  const extensiones: Record<string, string> = {
+    'image/png': 'png', 'image/webp': 'webp', 'image/jpeg': 'jpg',
+  };
+  let archivo: File | null = null;
+  let urlResultado: string | null = null;
+
+  function mensaje(texto: string, tipo = 'neutral') {
+    if (!estado) return;
+    estado.textContent = texto;
+    estado.dataset.state = tipo;
+  }
+
+  function peso(bytes: number) {
+    return bytes >= 1024 * 1024
+      ? `${(bytes / (1024 * 1024)).toFixed(2)} MB`
+      : `${(bytes / 1024).toFixed(1)} KB`;
+  }
+
+  function actualizarCalidad() {
+    if (valorCalidad && calidad) valorCalidad.textContent = calidad.value;
+    if (calidad && formato) calidad.disabled = formato.value === 'image/png';
+  }
+
+  formato?.addEventListener('change', actualizarCalidad);
+  calidad?.addEventListener('input', actualizarCalidad);
+  actualizarCalidad();
+
+  selector?.addEventListener('change', () => {
+    archivo = selector.files?.[0] ?? null;
+    if (urlResultado) URL.revokeObjectURL(urlResultado);
+    urlResultado = null;
+    if (resultado) resultado.hidden = true;
+    if (!archivo) {
+      if (boton) boton.disabled = true;
+      mensaje('Selecciona una imagen para empezar.');
+      return;
+    }
+
+    const extension = /\.(jpe?g|png|webp)$/i.test(archivo.name);
+    if (!MIMES.has(archivo.type) && !extension) {
+      archivo = null;
+      if (boton) boton.disabled = true;
+      mensaje('Elige una imagen PNG, WebP o JPEG.', 'error');
+      return;
+    }
+    if (archivo.size > MAX_BYTES) {
+      archivo = null;
+      if (boton) boton.disabled = true;
+      mensaje('La imagen supera el límite de 20 MB.', 'error');
+      return;
+    }
+
+    if (boton) boton.disabled = false;
+    mensaje(`${archivo.name} lista (${peso(archivo.size)}).`);
+  });
+
+  boton?.addEventListener('click', async () => {
+    if (!archivo || !formato || !calidad || !selector || !boton || !resultado || !vista || !info || !descarga) return;
+    const archivoActual = archivo;
+    const tipoSalida = formato.value;
+    boton.disabled = true;
+    selector.disabled = true;
+    resultado.hidden = true;
+    mensaje('Convirtiendo imagen en este navegador…');
+    let bitmap: ImageBitmap | null = null;
+    try {
+      bitmap = await createImageBitmap(archivoActual);
+      if (bitmap.width * bitmap.height > 40_000_000) {
+        throw new Error('La imagen tiene demasiados píxeles para procesarla en este navegador.');
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = bitmap.width;
+      canvas.height = bitmap.height;
+      const contexto = canvas.getContext('2d');
+      if (!contexto) throw new Error('No se pudo preparar la imagen.');
+      if (tipoSalida === 'image/jpeg') {
+        contexto.fillStyle = '#ffffff';
+        contexto.fillRect(0, 0, canvas.width, canvas.height);
+      }
+      contexto.drawImage(bitmap, 0, 0);
+
+      const blob = await new Promise<Blob>((resolve, reject) => {
+        canvas.toBlob(
+          (salida) => salida ? resolve(salida) : reject(new Error('El navegador no pudo convertir la imagen.')),
+          tipoSalida,
+          tipoSalida === 'image/png' ? undefined : Number(calidad.value) / 100,
+        );
+      });
+      if (blob.type !== tipoSalida) {
+        throw new Error('Este navegador no admite el formato seleccionado.');
+      }
+
+      if (urlResultado) URL.revokeObjectURL(urlResultado);
+      urlResultado = URL.createObjectURL(blob);
+      vista.src = urlResultado;
+      vista.alt = `Vista previa convertida a ${extensiones[tipoSalida].toUpperCase()}`;
+      descarga.href = urlResultado;
+      descarga.download = `${archivoActual.name.replace(/\.[^.]+$/, '')}.${extensiones[tipoSalida]}`;
+      info.textContent = `${bitmap.width} × ${bitmap.height} px · ${peso(archivoActual.size)} → ${peso(blob.size)}`;
+      resultado.hidden = false;
+      mensaje('Conversión terminada. Ya puedes descargar la imagen.', 'success');
+    } catch (error) {
+      const texto = error instanceof Error ? error.message : 'No se pudo convertir la imagen.';
+      mensaje(texto, 'error');
+    } finally {
+      bitmap?.close();
+      selector.disabled = false;
+      boton.disabled = !archivo;
+    }
+  });
+
+  window.addEventListener('pagehide', () => {
+    if (urlResultado) URL.revokeObjectURL(urlResultado);
+  });
+</script>
+
+<style>
+  .pagina { width: min(900px, calc(100% - 40px)); margin: 0 auto; padding: 42px 0 32px; }
+  .miga { display: flex; gap: 10px; color: #647084; font-size: 0.92rem; }
+  .miga a, .explicacion a { color: #1769aa; }
+  .intro { margin: 26px 0; }
+  .etiqueta { color: #1769aa; font-size: 0.82rem; font-weight: 800; letter-spacing: 0.08em; }
+  h1 { margin: 8px 0; color: #102247; font-size: clamp(2rem, 6vw, 3.1rem); line-height: 1.12; }
+  .intro > p:last-child, .nota, .explicacion p { color: #526075; line-height: 1.7; }
+  .convertidor, .explicacion { padding: 22px; border: 1px solid #dce5ef; border-radius: 12px; background: #fff; }
+  .campo { display: grid; gap: 8px; margin: 16px 0 8px; color: #172033; font-weight: 700; }
+  input[type='file'], select { min-height: 42px; padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; color: #465166; font: inherit; }
+  .nota { margin: 8px 0 16px; font-size: 0.92rem; }
+  input[type='range'] { width: 100%; accent-color: #1769aa; }
+  button, .descargar { display: inline-block; min-height: 42px; padding: 10px 14px; border: 0; border-radius: 8px; background: #1769aa; color: #fff; font: inherit; font-weight: 700; cursor: pointer; text-decoration: none; }
+  button:hover, .descargar:hover { background: #12578f; }
+  button:disabled { cursor: not-allowed; opacity: 0.55; }
+  .estado { min-height: 24px; color: #526075; line-height: 1.5; }
+  .estado[data-state='success'] { color: #14733d; }
+  .estado[data-state='error'] { color: #b42318; }
+  .resultado { display: grid; justify-items: start; gap: 10px; margin-top: 16px; }
+  .resultado img { max-width: 100%; max-height: 420px; padding: 8px; border: 1px solid #dce5ef; border-radius: 8px; object-fit: contain; }
+  .resultado p { color: #465166; line-height: 1.5; }
+  .explicacion { margin-top: 22px; }
+  .explicacion h2 { margin-top: 24px; color: #102247; font-size: 1.25rem; }
+  .explicacion h2:first-child { margin-top: 0; }
+  @media (max-width: 600px) { .pagina { width: min(100% - 32px, 900px); padding-top: 28px; } .convertidor, .explicacion { padding: 18px; } }
+</style>

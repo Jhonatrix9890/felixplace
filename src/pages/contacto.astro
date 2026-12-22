@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { actions } from 'astro:actions';
+import MemberAuth from '../components/MemberAuth.astro';
 
 export const prerender = false;
 
@@ -23,6 +24,12 @@ const errorMessage = result?.error?.message;
       </p>
     </header>
 
+    <section class="acceso-contacto">
+      <h2>Participa en FelixPlace</h2>
+      <p>Inicia sesión con Google para enviar consultas y sugerencias.</p>
+      <MemberAuth />
+    </section>
+
     {messageSent && (
       <p class="aviso exito" role="status" aria-live="polite">
         Recibimos tu mensaje. Gracias por escribirnos.
@@ -35,7 +42,11 @@ const errorMessage = result?.error?.message;
       </p>
     )}
 
-    <form method="POST" action={actions.submitContactMessage}>
+    <p data-member-prompt class="nota">
+      El formulario aparecerá después de iniciar sesión con Google.
+    </p>
+
+    <form method="POST" action={actions.submitContactMessage} data-member-only hidden>
       <label for="message_type">Motivo del mensaje</label>
       <select id="message_type" name="message_type" required>
         <option value="contact">Consulta general</option>
@@ -48,9 +59,8 @@ const errorMessage = result?.error?.message;
         id="name"
         name="name"
         type="text"
-        minlength="2"
-        maxlength="100"
-        autocomplete="name"
+        data-auth-name
+        readonly
         required
       />
 
@@ -59,8 +69,8 @@ const errorMessage = result?.error?.message;
         id="email"
         name="email"
         type="email"
-        maxlength="254"
-        autocomplete="email"
+        data-auth-email
+        readonly
         required
       />
 
@@ -160,6 +170,8 @@ const errorMessage = result?.error?.message;
     background: #fff;
     box-shadow: 0 4px 18px rgb(23 32 51 / 5%);
   }
+
+  form[hidden] { display: none; }
 
   form > label {
     margin-top: 10px;

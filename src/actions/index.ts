@@ -519,15 +519,27 @@ export const server = {
 
     input: z.object({
       post_id: z.string().uuid(),
-      display_name: z.string().trim().min(2).max(80),
       body: z.string().trim().min(2).max(2000),
       website: z.string().trim().max(200).optional(),
     }),
 
-    handler: async ({ post_id, display_name, body, website }) => {
+    handler: async ({ post_id, body, website }) => {
       if (website) {
         return { message: 'Tu comentario fue enviado para revisión.' };
       }
+
+      const user = await getUser();
+      if (!user) {
+        throw new ActionError({
+          code: 'UNAUTHORIZED',
+          message: 'Inicia sesión con Google para enviar un comentario.',
+        });
+      }
+
+      const displayName =
+        user.name?.trim().slice(0, 80) ||
+        user.email?.split('@')[0]?.slice(0, 80) ||
+        'Lector de FelixPlace';
 
       const db = getDatabase();
 
@@ -547,8 +559,8 @@ export const server = {
       }
 
       await db.sql`
-        INSERT INTO comments (post_id, display_name, body)
-        VALUES (${post_id}, ${display_name}, ${body})
+        INSERT INTO comments (post_id, display_name, body, identity_user_id)
+        VALUES (${post_id}, ${displayName}, ${body}, ${user.id})
       `;
 
       return { message: 'Tu comentario fue enviado para revisión.' };
@@ -957,13 +969,6 @@ export const server = {
 
     input: z.object({
       message_type: z.enum(['contact', 'suggestion', 'correction']),
-      name: z.string().trim().min(2).max(100),
-      email: z
-        .string()
-        .trim()
-        .email()
-        .max(254)
-        .transform((email) => email.toLowerCase()),
       subject: z.string().trim().min(3).max(150),
       message: z.string().trim().min(10).max(5000),
       privacy_consent: z.literal('on'),
@@ -972,8 +977,6 @@ export const server = {
 
     handler: async ({
       message_type,
-      name,
-      email,
       subject,
       message,
       website,
@@ -984,6 +987,24 @@ export const server = {
         };
       }
 
+      const user = await getUser();
+      if (!user) {
+        throw new ActionError({
+          code: 'UNAUTHORIZED',
+          message: 'Inicia sesión con Google para enviar tu mensaje.',
+        });
+      }
+
+      if (!user.email) {
+        throw new ActionError({
+          code: 'BAD_REQUEST',
+          message: 'No pudimos obtener tu correo de Google. Inténtalo de nuevo.',
+        });
+      }
+
+      const name = user.name?.trim().slice(0, 100) || user.email.split('@')[0];
+      const email = user.email.trim().toLowerCase();
+
       const db = getDatabase();
 
       await db.sql`
@@ -993,7 +1014,8 @@ export const server = {
           email,
           subject,
           message,
-          privacy_consent
+          privacy_consent,
+          identity_user_id
         )
         VALUES (
           ${message_type},
@@ -1001,7 +1023,8 @@ export const server = {
           ${email},
           ${subject},
           ${message},
-          TRUE
+          TRUE,
+          ${user.id}
         )
       `;
 

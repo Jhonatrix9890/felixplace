@@ -1,0 +1,216 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import MemberAuth from '../../components/MemberAuth.astro';
+---
+
+<BaseLayout
+  title="Generador de contraseñas seguras | FelixPlace"
+  description="Genera contraseñas aleatorias en tu navegador. Elige la longitud y los caracteres que quieres incluir; FelixPlace no las guarda ni las recibe."
+>
+  <main class="pagina">
+    <nav class="miga" aria-label="Ruta de navegación">
+      <a href="/herramientas">Herramientas</a><span aria-hidden="true">/</span>
+      <span>Generar contraseñas</span>
+    </nav>
+
+    <header class="intro">
+      <p class="etiqueta">HERRAMIENTA GRATUITA</p>
+      <h1>Generador de contraseñas seguras</h1>
+      <p>
+        Crea una contraseña aleatoria y ajusta su longitud y los caracteres que
+        deseas incluir. La generación se realiza en tu navegador.
+      </p>
+    </header>
+
+    <MemberAuth />
+
+    <section class="generador" data-member-only hidden>
+      <label class="longitud" for="longitud">
+        Longitud de la contraseña
+        <input id="longitud" type="number" min="8" max="64" value="16" />
+      </label>
+
+      <fieldset>
+        <legend>Caracteres que se pueden usar</legend>
+        <label><input type="checkbox" data-group="mayusculas" checked /> Letras mayúsculas (A–Z)</label>
+        <label><input type="checkbox" data-group="minusculas" checked /> Letras minúsculas (a–z)</label>
+        <label><input type="checkbox" data-group="numeros" checked /> Números (0–9)</label>
+        <label><input type="checkbox" data-group="simbolos" checked /> Símbolos (!@#$…)</label>
+      </fieldset>
+
+      <div class="acciones">
+        <button type="button" data-generate>Generar contraseña</button>
+      </div>
+
+      <p class="estado" data-password-status role="status" aria-live="polite">
+        Configura las opciones y genera una contraseña.
+      </p>
+
+      <div class="resultado">
+        <label for="password-output">Contraseña generada</label>
+        <div class="fila-resultado">
+          <input id="password-output" type="text" readonly autocomplete="off" />
+          <button type="button" class="secundario" data-copy disabled>Copiar</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="explicacion">
+      <h2>Cómo funciona este generador</h2>
+      <p>
+        El generador utiliza el sistema criptográfico del navegador para obtener
+        valores aleatorios. Puedes elegir entre 8 y 64 caracteres y activar los
+        grupos que quieres incluir. Se incorpora al menos un carácter de cada
+        grupo seleccionado.
+      </p>
+      <h2>Privacidad de la contraseña</h2>
+      <p>
+        FelixPlace no recibe ni guarda la contraseña. Se crea dentro de esta
+        página y solo se copia al portapapeles cuando pulsas el botón. Para una
+        cuenta importante, guárdala en un administrador de contraseñas confiable
+        y no la reutilices en otros servicios.
+      </p>
+    </section>
+  </main>
+</BaseLayout>
+
+<script>
+  const longitud = document.querySelector<HTMLInputElement>('#longitud');
+  const salida = document.querySelector<HTMLInputElement>('#password-output');
+  const estado = document.querySelector<HTMLElement>('[data-password-status]');
+  const copiar = document.querySelector<HTMLButtonElement>('[data-copy]');
+  const generar = document.querySelector<HTMLButtonElement>('[data-generate]');
+
+  const grupos = [
+    { key: 'mayusculas', chars: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' },
+    { key: 'minusculas', chars: 'abcdefghijklmnopqrstuvwxyz' },
+    { key: 'numeros', chars: '0123456789' },
+    { key: 'simbolos', chars: '!@#$%^&*()-_=+[]{}:,.?' },
+  ];
+
+  function indiceAleatorio(limite: number): number {
+    const rango = new Uint32Array(1);
+    const maximoAceptado = Math.floor(0x1_0000_0000 / limite) * limite;
+    do {
+      crypto.getRandomValues(rango);
+    } while (rango[0] >= maximoAceptado);
+    return rango[0] % limite;
+  }
+
+  function generarContrasena() {
+    if (!longitud || !salida || !estado || !copiar) return;
+
+    const cantidad = Number(longitud.value);
+    if (!Number.isInteger(cantidad) || cantidad < 8 || cantidad > 64) {
+      estado.textContent = 'Elige una longitud entre 8 y 64 caracteres.';
+      estado.dataset.state = 'error';
+      salida.value = '';
+      copiar.disabled = true;
+      return;
+    }
+
+    const seleccionados = grupos.filter((grupo) =>
+      document.querySelector<HTMLInputElement>(`[data-group="${grupo.key}"]`)?.checked,
+    );
+
+    if (seleccionados.length === 0) {
+      estado.textContent = 'Activa al menos un grupo de caracteres.';
+      estado.dataset.state = 'error';
+      salida.value = '';
+      copiar.disabled = true;
+      return;
+    }
+
+    const pool = seleccionados.map((grupo) => grupo.chars).join('');
+    const caracteres = seleccionados.map((grupo) =>
+      grupo.chars[indiceAleatorio(grupo.chars.length)],
+    );
+
+    while (caracteres.length < cantidad) {
+      caracteres.push(pool[indiceAleatorio(pool.length)]);
+    }
+
+    for (let i = caracteres.length - 1; i > 0; i -= 1) {
+      const j = indiceAleatorio(i + 1);
+      [caracteres[i], caracteres[j]] = [caracteres[j], caracteres[i]];
+    }
+
+    salida.value = caracteres.join('');
+    copiar.disabled = false;
+    estado.textContent = `Contraseña generada: ${cantidad} caracteres.`;
+    estado.dataset.state = 'success';
+  }
+
+  generar?.addEventListener('click', generarContrasena);
+  copiar?.addEventListener('click', async () => {
+    if (!salida?.value || !estado) return;
+    try {
+      await navigator.clipboard.writeText(salida.value);
+      estado.textContent = 'Contraseña copiada al portapapeles.';
+      estado.dataset.state = 'success';
+    } catch {
+      salida.focus();
+      salida.select();
+      estado.textContent = 'Seleccioné la contraseña; cópiala con Ctrl+C.';
+      estado.dataset.state = 'neutral';
+    }
+  });
+</script>
+
+<style>
+  .pagina {
+    width: min(900px, calc(100% - 40px));
+    margin: 0 auto;
+    padding: 42px 0 32px;
+  }
+
+  .miga { display: flex; gap: 10px; color: #647084; font-size: 0.92rem; }
+  .miga a, .explicacion a { color: #1769aa; }
+  .intro { margin: 26px 0; }
+  .etiqueta { color: #1769aa; font-size: 0.82rem; font-weight: 800; letter-spacing: 0.08em; }
+  h1 { margin: 8px 0; color: #102247; font-size: clamp(2rem, 6vw, 3.1rem); line-height: 1.12; }
+  .intro > p:last-child, .explicacion p { color: #526075; line-height: 1.7; }
+
+  .generador, .explicacion {
+    padding: 22px;
+    border: 1px solid #dce5ef;
+    border-radius: 12px;
+    background: #fff;
+  }
+
+  .longitud { display: grid; gap: 8px; max-width: 240px; font-weight: 700; }
+  input[type='number'], .fila-resultado input {
+    min-height: 42px;
+    padding: 9px 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    color: #172033;
+    font: inherit;
+  }
+
+  fieldset { display: grid; gap: 12px; margin: 22px 0 14px; padding: 16px; border: 1px solid #dce5ef; border-radius: 8px; }
+  legend { padding: 0 6px; color: #172033; font-weight: 700; }
+  fieldset label { display: flex; align-items: center; gap: 9px; color: #465166; }
+  input[type='checkbox'] { width: 17px; height: 17px; accent-color: #1769aa; }
+  .acciones { margin-top: 16px; }
+  button { min-height: 42px; padding: 10px 14px; border: 0; border-radius: 8px; background: #1769aa; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+  button:hover { background: #12578f; }
+  button:disabled { cursor: not-allowed; opacity: 0.55; }
+  button.secundario { border: 1px solid #cbd5e1; background: #fff; color: #172033; }
+  button.secundario:hover { background: #f1f5f9; }
+  .estado { min-height: 24px; color: #526075; line-height: 1.5; }
+  .estado[data-state='success'] { color: #14733d; }
+  .estado[data-state='error'] { color: #b42318; }
+  .resultado > label { display: block; margin-bottom: 8px; color: #172033; font-weight: 700; }
+  .fila-resultado { display: flex; gap: 10px; }
+  .fila-resultado input { flex: 1; min-width: 0; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
+  .explicacion { margin-top: 22px; }
+  .explicacion h2 { margin-top: 24px; color: #102247; font-size: 1.25rem; }
+  .explicacion h2:first-child { margin-top: 0; }
+
+  @media (max-width: 600px) {
+    .pagina { width: min(100% - 32px, 900px); padding-top: 28px; }
+    .generador, .explicacion { padding: 18px; }
+    .fila-resultado { flex-direction: column; }
+  }
+</style>

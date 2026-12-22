@@ -5,6 +5,14 @@ import { getDatabase } from '@netlify/database';
 
 const slugValido = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
+const crearSlug = (value: string) =>
+  value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+
 const valorVacioComoNulo = (value: unknown) =>
   typeof value === 'string' && value.trim() === '' ? null : value;
 
@@ -79,6 +87,71 @@ const tienePermisoEditorial = (roles: readonly string[] | undefined) =>
   roles?.some((role) => role === 'admin' || role === 'editor') ?? false;
 
 export const server = {
+  saveAuthorProfile: defineAction({
+    accept: 'form',
+
+    input: z.object({
+      public_slug: z
+        .string()
+        .trim()
+        .min(2)
+        .max(100)
+        .regex(slugValido, 'Escribe un enlace corto válido.'),
+      bio: z.string().trim().min(40).max(1000),
+      avatar_url: urlOpcional,
+    }),
+
+    handler: async ({ public_slug, bio, avatar_url }) => {
+      const user = await getUser();
+
+      if (!user) {
+        throw new ActionError({
+          code: 'UNAUTHORIZED',
+          message: 'Inicia sesión para editar tu perfil público.',
+        });
+      }
+
+      if (!tienePermisoEditorial(user.roles)) {
+        throw new ActionError({
+          code: 'FORBIDDEN',
+          message: 'Tu cuenta no tiene permiso para editar perfiles.',
+        });
+      }
+
+      const metadataName = user.userMetadata?.full_name;
+      const displayName =
+        typeof metadataName === 'string' && metadataName.trim()
+          ? metadataName.trim().slice(0, 120)
+          : user.email?.split('@')[0] ?? 'Felix Place';
+      const db = getDatabase();
+
+      await db.sql`
+        INSERT INTO author_profiles (
+          identity_user_id,
+          display_name,
+          public_slug,
+          bio,
+          avatar_url
+        )
+        VALUES (
+          ${user.id},
+          ${displayName},
+          ${public_slug || crearSlug(displayName)},
+          ${bio},
+          ${avatar_url ?? null}
+        )
+        ON CONFLICT (identity_user_id)
+        DO UPDATE SET
+          public_slug = EXCLUDED.public_slug,
+          bio = EXCLUDED.bio,
+          avatar_url = EXCLUDED.avatar_url,
+          updated_at = NOW()
+      `;
+
+      return { public_slug };
+    },
+  }),
+
   unpublishCourse: defineAction({
     accept: 'form',
 
@@ -181,11 +254,12 @@ export const server = {
       }
 
       await db.sql`
-        INSERT INTO author_profiles (identity_user_id, display_name)
-        VALUES (${user.id}, ${authorName})
+        INSERT INTO author_profiles (identity_user_id, display_name, public_slug)
+        VALUES (${user.id}, ${authorName}, ${crearSlug(authorName)})
         ON CONFLICT (identity_user_id)
         DO UPDATE SET
           display_name = EXCLUDED.display_name,
+          public_slug = COALESCE(author_profiles.public_slug, EXCLUDED.public_slug),
           updated_at = NOW()
       `;
 

@@ -1,0 +1,174 @@
+---
+import { actions } from 'astro:actions';
+import { getDatabase } from '@netlify/database';
+import { getUser } from '@netlify/identity';
+
+export const prerender = false;
+
+const user = await getUser();
+
+if (!user) return Astro.redirect('/admin/login');
+
+if (!user.roles?.some((role) => role === 'admin' || role === 'editor')) {
+  return new Response('Tu cuenta no tiene permiso para editar perfiles.', {
+    status: 403,
+  });
+}
+
+const actionResult = Astro.getActionResult(actions.saveAuthorProfile);
+if (actionResult && !actionResult.error) {
+  return Astro.redirect('/admin/perfil?guardado=1');
+}
+
+const metadataName = user.userMetadata?.full_name;
+const displayName =
+  typeof metadataName === 'string' && metadataName.trim()
+    ? metadataName.trim()
+    : user.email?.split('@')[0] ?? 'Felix Place';
+const crearSlug = (value: string) =>
+  value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+
+const db = getDatabase();
+const [profile] = await db.sql<{
+  display_name: string;
+  public_slug: string | null;
+  bio: string;
+  avatar_url: string | null;
+}>`
+  SELECT display_name, public_slug, bio, avatar_url
+  FROM author_profiles
+  WHERE identity_user_id = ${user.id}
+  LIMIT 1
+`;
+
+const errorMessage = actionResult?.error?.message;
+const saved = Astro.url.searchParams.get('guardado') === '1';
+---
+
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Perfil público | FelixPlace</title>
+  </head>
+  <body>
+    <main class="panel">
+      <a class="volver" href="/admin">← Volver al panel</a>
+      <p class="marca">FELIXPLACE</p>
+      <h1>Perfil público de autor</h1>
+      <p class="ayuda">
+        Esta información aparecerá junto a tus publicaciones para que los
+        lectores conozcan quién las escribe.
+      </p>
+
+      {saved && <p class="mensaje exito">Perfil actualizado correctamente.</p>}
+      {errorMessage && <p class="mensaje error">{errorMessage}</p>}
+
+      <form method="POST" action={actions.saveAuthorProfile}>
+        <label for="display_name">Nombre que se mostrará</label>
+        <input id="display_name" type="text" value={profile?.display_name ?? displayName} readonly />
+
+        <label for="public_slug">Enlace del perfil</label>
+        <div class="vista-previa">https://felixplace.com/autores/</div>
+        <input
+          id="public_slug"
+          name="public_slug"
+          type="text"
+          value={profile?.public_slug ?? crearSlug(displayName)}
+          pattern="[a-z0-9]+(-[a-z0-9]+)*"
+          maxlength="100"
+          required
+        />
+
+        <label for="bio">Presentación</label>
+        <textarea
+          id="bio"
+          name="bio"
+          rows="5"
+          minlength="40"
+          maxlength="1000"
+          placeholder="Cuéntales a los lectores qué temas cubres y qué experiencia o enfoque aportas."
+          required
+        >{profile?.bio ?? ''}</textarea>
+        <small>Escribe entre 40 y 1000 caracteres con información real sobre ti.</small>
+
+        <label for="avatar_url">URL de foto o imagen de perfil (opcional)</label>
+        <input
+          id="avatar_url"
+          name="avatar_url"
+          type="url"
+          maxlength="2048"
+          value={profile?.avatar_url ?? ''}
+          placeholder="https://..."
+        />
+
+        <button type="submit">Guardar perfil</button>
+      </form>
+
+      {profile?.public_slug && (
+        <p class="enlace-publico">
+          Ver perfil: <a href={`/autores/${profile.public_slug}`} target="_blank" rel="noreferrer">/autores/{profile.public_slug}</a>
+        </p>
+      )}
+    </main>
+  </body>
+</html>
+
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 24px;
+    background: #f3f5f8;
+    color: #172033;
+    font-family: Arial, sans-serif;
+  }
+  .panel {
+    width: min(100%, 760px);
+    margin: 0 auto;
+    padding: 32px;
+    border: 1px solid #e4e8ef;
+    border-radius: 16px;
+    background: #fff;
+    box-shadow: 0 16px 45px rgb(20 35 60 / 8%);
+  }
+  .volver, .enlace-publico a { color: #1769aa; font-weight: 700; text-decoration: none; }
+  .marca { margin-top: 28px; color: #1769aa; font-weight: 700; letter-spacing: .15em; }
+  .ayuda, small { color: #596579; line-height: 1.5; }
+  form { display: grid; gap: 10px; margin-top: 28px; }
+  label { margin-top: 10px; font-weight: 700; }
+  input, textarea {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #cbd3df;
+    border-radius: 8px;
+    font: inherit;
+  }
+  input[readonly] { background: #f3f5f8; color: #596579; }
+  textarea { resize: vertical; }
+  .vista-previa { margin-bottom: -6px; color: #596579; font-size: .9rem; }
+  button {
+    justify-self: start;
+    margin-top: 14px;
+    padding: 12px 18px;
+    border: 0;
+    border-radius: 8px;
+    background: #1769aa;
+    color: #fff;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .mensaje { padding: 12px; border-radius: 8px; }
+  .exito { background: #eaf7ee; color: #176b35; }
+  .error { background: #fff1f0; color: #9b2525; }
+  .enlace-publico { margin-top: 24px; }
+  @media (max-width: 600px) { .panel { padding: 22px; } }
+</style>

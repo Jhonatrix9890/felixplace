@@ -11,12 +11,12 @@
 
 <script>
   import {
-    getUser,
-    handleAuthCallback,
-    logout,
-    oauthLogin,
-    onAuthChange,
-  } from '@netlify/identity';
+    getMemberAuthError,
+    initializeMemberAuth,
+    loginMemberWithGoogle,
+    logoutMember,
+    subscribeMemberAuth,
+  } from '../lib/member-auth';
 
   const status = document.querySelector<HTMLElement>('[data-member-status]');
   const loginButton = document.querySelector<HTMLButtonElement>(
@@ -26,7 +26,9 @@
     '[data-member-logout]',
   );
 
-  function actualizarInterfaz(user: Awaited<ReturnType<typeof getUser>>) {
+  function actualizarInterfaz(
+    user: Awaited<ReturnType<typeof initializeMemberAuth>>,
+  ) {
     const signedIn = Boolean(user);
     const displayName = user?.name || user?.email || 'lector';
 
@@ -52,25 +54,21 @@
     });
   }
 
-  try {
-    const callback = await handleAuthCallback();
-    if (callback?.type === 'oauth' && !callback.user) {
-      throw new Error('No se pudo confirmar el acceso con Google.');
+  void initializeMemberAuth().then((user) => {
+    actualizarInterfaz(user);
+    if (getMemberAuthError() && status) {
+      status.textContent = 'No se pudo completar el acceso. Inténtalo otra vez.';
     }
-  } catch {
-    if (status) {
-      status.textContent =
-        'No se pudo completar el acceso. Inténtalo otra vez.';
-    }
-  }
+  });
+  subscribeMemberAuth(actualizarInterfaz);
 
-  actualizarInterfaz(await getUser());
-  onAuthChange((_event, user) => actualizarInterfaz(user));
-
-  loginButton?.addEventListener('click', () => oauthLogin('google'));
+  loginButton?.addEventListener('click', loginMemberWithGoogle);
   logoutButton?.addEventListener('click', async () => {
-    await logout();
-    actualizarInterfaz(null);
+    try {
+      await logoutMember();
+    } catch {
+      if (status) status.textContent = 'No se pudo cerrar sesión. Inténtalo de nuevo.';
+    }
   });
 </script>
 

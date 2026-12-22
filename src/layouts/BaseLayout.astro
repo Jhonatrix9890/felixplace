@@ -10,6 +10,7 @@ interface Props {
 
 import MemberHeader from '../components/MemberHeader.astro';
 import CookieNotice from '../components/CookieNotice.astro';
+import DonationButton from '../components/DonationButton.astro';
 
 const {
   title = 'FelixPlace | Tecnología para todos',
@@ -174,6 +175,8 @@ const anio = new Date().getFullYear();
             <span>TikTok</span>
           </a>
         </nav>
+
+        <DonationButton />
 
         <small>© {anio} FelixPlace. Todos los derechos reservados.</small>
       </div>

@@ -1,0 +1,118 @@
+<section class="donacion-footer" aria-labelledby="donacion-titulo">
+  <div class="donacion-copy">
+    <h2 id="donacion-titulo">Apoya a FelixPlace</h2>
+    <p>Tu aporte ayuda a mantener nuestras noticias, tutoriales y herramientas gratuitas.</p>
+  </div>
+  <div class="paypal-donation">
+    <div id="paypal-container-8JFW8R36LSJTQ" aria-label="Donar a FelixPlace mediante PayPal"></div>
+    <p class="paypal-status" data-paypal-status role="status" aria-live="polite"></p>
+  </div>
+</section>
+
+<script is:inline>
+  (() => {
+    const container = document.getElementById('paypal-container-8JFW8R36LSJTQ');
+    if (!(container instanceof HTMLElement) || container.dataset.paypalReady) return;
+
+    container.dataset.paypalReady = 'true';
+    const status = container.parentElement?.querySelector('[data-paypal-status]');
+    const sdkUrl = 'https://www.paypal.com/sdk/js?client-id=BAAcaWmQ444MsIW_OPhq3HMbiQVRB7Xl8h6N9ohsxfD8LqpCSd4eO0ulUIS0uF4rw6O5-Q9asHk5ifPwHA&components=hosted-buttons&disable-funding=venmo&currency=USD';
+
+    const renderButton = () => {
+      if (!window.paypal?.HostedButtons) {
+        if (status) status.textContent = 'No se pudo cargar PayPal. Intenta actualizar la página.';
+        return;
+      }
+
+      window.paypal.HostedButtons({
+        hostedButtonId: '8JFW8R36LSJTQ',
+      }).render('#paypal-container-8JFW8R36LSJTQ');
+    };
+
+    const loadSdk = () => {
+      const existingScript = document.querySelector('script[data-felixplace-paypal-sdk]');
+      if (window.paypal?.HostedButtons) {
+        renderButton();
+      } else if (existingScript) {
+        existingScript.addEventListener('load', renderButton, { once: true });
+        existingScript.addEventListener('error', () => {
+          if (status) status.textContent = 'No se pudo cargar PayPal. Intenta actualizar la página.';
+        }, { once: true });
+      } else {
+        const script = document.createElement('script');
+        script.src = sdkUrl;
+        script.async = true;
+        script.dataset.felixplacePaypalSdk = 'true';
+        script.addEventListener('load', renderButton, { once: true });
+        script.addEventListener('error', () => {
+          if (status) status.textContent = 'No se pudo cargar PayPal. Intenta actualizar la página.';
+        }, { once: true });
+        document.head.appendChild(script);
+      }
+    };
+
+    if ('IntersectionObserver' in window) {
+      const observer = new IntersectionObserver((entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          observer.disconnect();
+          loadSdk();
+        }
+      }, { rootMargin: '250px' });
+      observer.observe(container);
+    } else {
+      loadSdk();
+    }
+  })();
+</script>
+
+<style>
+  .donacion-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    margin: 0 0 24px;
+    padding: 18px 20px;
+    border: 1px solid #294064;
+    border-radius: 12px;
+    background: #0c2148;
+  }
+
+  .donacion-copy h2 {
+    margin: 0 0 6px;
+    color: #fff;
+    font-size: 1.05rem;
+  }
+
+  .donacion-copy p {
+    max-width: 580px;
+    margin: 0;
+    color: #c4d2e8;
+    line-height: 1.5;
+  }
+
+  .paypal-donation {
+    flex: 0 0 auto;
+    min-width: 190px;
+    text-align: center;
+  }
+
+  .paypal-status {
+    margin: 6px 0 0;
+    color: #c4d2e8;
+    font-size: 0.8rem;
+  }
+
+  @media (max-width: 600px) {
+    .donacion-footer {
+      align-items: flex-start;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .paypal-donation {
+      width: 100%;
+      text-align: left;
+    }
+  }
+</style>

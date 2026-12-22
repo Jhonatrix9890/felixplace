@@ -1,0 +1,75 @@
+---
+interface Props {
+  currentPage: number;
+  totalPages: number;
+  basePath: string;
+}
+
+const { currentPage, totalPages, basePath } = Astro.props;
+
+const firstVisible = Math.max(1, Math.min(currentPage - 2, totalPages - 4));
+const lastVisible = Math.min(totalPages, firstVisible + 4);
+const pageHref = (page: number) =>
+  `${basePath}${basePath.includes('?') ? '&' : '?'}page=${page}`;
+---
+
+{totalPages > 1 && <nav class="paginacion" aria-label="Paginación de publicaciones">
+  {currentPage > 1 ? (
+    <a class="anterior" href={pageHref(currentPage - 1)} rel="prev">← Anterior</a>
+  ) : (
+    <span class="anterior deshabilitado" aria-disabled="true">← Anterior</span>
+  )}
+
+  <div class="numeros" aria-label="Páginas">
+    {Array.from({ length: lastVisible - firstVisible + 1 }, (_, index) => firstVisible + index).map((page) => (
+      page === currentPage ? (
+        <span class="numero actual" aria-current="page" aria-label={`Página ${page}`}>{page}</span>
+      ) : (
+        <a class="numero" href={pageHref(page)} aria-label={`Ir a la página ${page}`}>{page}</a>
+      )
+    ))}
+  </div>
+
+  {currentPage < totalPages ? (
+    <a class="siguiente" href={pageHref(currentPage + 1)} rel="next">Siguiente →</a>
+  ) : (
+    <span class="siguiente deshabilitado" aria-disabled="true">Siguiente →</span>
+  )}
+</nav>}
+
+<style>
+  .paginacion {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    margin: 34px auto 8px;
+    color: #1769aa;
+    font-weight: 700;
+  }
+
+  .anterior,
+  .siguiente,
+  .numero {
+    display: inline-flex;
+    min-height: 40px;
+    align-items: center;
+    justify-content: center;
+    padding: 0 12px;
+    border: 1px solid #dce5ef;
+    border-radius: 8px;
+    background: #fff;
+    color: #1769aa;
+    text-decoration: none;
+  }
+
+  .numeros { display: flex; gap: 6px; }
+  .actual { border-color: #1769aa; background: #1769aa; color: #fff; }
+  .deshabilitado { color: #8490a0; }
+
+  @media (max-width: 520px) {
+    .paginacion { gap: 6px; }
+    .anterior, .siguiente { padding: 0 8px; font-size: 0.88rem; }
+    .numero { min-width: 36px; padding: 0 8px; }
+  }
+</style>

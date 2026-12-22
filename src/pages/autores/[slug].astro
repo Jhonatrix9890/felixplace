@@ -2,6 +2,7 @@
 export const prerender = false;
 
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import Pagination from '../../components/Pagination.astro';
 import { getDatabase } from '@netlify/database';
 
 const slug = Astro.params.slug ?? '';
@@ -34,8 +35,31 @@ const [profile] = await db.sql<{
 
 if (!profile) Astro.response.status = 404;
 
-const posts = profile
-  ? await db.sql<{
+const pageSize = 12;
+const requestedPage = Math.max(1, Number.parseInt(Astro.url.searchParams.get('page') ?? '1', 10) || 1);
+let totalPages = 1;
+let currentPage = 1;
+
+let posts: {
+      kind: 'news' | 'tutorial';
+      title: string;
+      slug: string;
+      description: string;
+      image_url: string | null;
+      image_alt: string | null;
+      published_at: string | Date | null;
+    }[] = [];
+
+if (profile) {
+  const [{ total }] = await db.sql<{ total: number | string }>`
+    SELECT COUNT(*) AS total
+    FROM posts
+    WHERE author_identity_id = ${profile.identity_user_id}
+      AND status = 'published'
+  `;
+  totalPages = Math.max(1, Math.ceil(Number(total) / pageSize));
+  currentPage = Math.min(requestedPage, totalPages);
+  posts = await db.sql<{
       kind: 'news' | 'tutorial';
       title: string;
       slug: string;
@@ -49,9 +73,9 @@ const posts = profile
       WHERE author_identity_id = ${profile.identity_user_id}
         AND status = 'published'
       ORDER BY published_at DESC NULLS LAST, created_at DESC
-      LIMIT 30
-    `
-  : [];
+      LIMIT ${pageSize} OFFSET ${(currentPage - 1) * pageSize}
+    `;
+}
 
 if (profile) {
   Astro.response.headers.set(
@@ -62,7 +86,7 @@ if (profile) {
 
 const siteUrl = Astro.site ?? new URL('https://felixplace.com');
 const canonicalUrl = profile
-  ? new URL(`/autores/${profile.public_slug}`, siteUrl).toString()
+  ? new URL(`/autores/${profile.public_slug}${currentPage > 1 ? `?page=${currentPage}` : ''}`, siteUrl).toString()
   : '';
 const description = profile?.bio ||
   `Conoce las publicaciones de ${profile?.display_name ?? 'este autor'} en FelixPlace.`;
@@ -130,6 +154,11 @@ const authorJsonLd = profile
           ) : (
             <p>Todavía no hay publicaciones disponibles.</p>
           )}
+          <Pagination
+            currentPage={currentPage}
+            totalPages={totalPages}
+            basePath={`/autores/${profile.public_slug}`}
+          />
         </section>
       </>
     ) : (

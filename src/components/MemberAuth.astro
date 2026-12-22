@@ -1,0 +1,106 @@
+---
+---
+
+<section class="acceso-miembro" aria-label="Acceso de FelixPlace">
+  <p data-member-status role="status" aria-live="polite">
+    Inicia sesión con Google para participar en FelixPlace.
+  </p>
+  <button type="button" data-google-login>Continuar con Google</button>
+  <button type="button" data-member-logout hidden>Cerrar sesión</button>
+</section>
+
+<script>
+  import {
+    getUser,
+    handleAuthCallback,
+    logout,
+    oauthLogin,
+    onAuthChange,
+  } from '@netlify/identity';
+
+  const status = document.querySelector<HTMLElement>('[data-member-status]');
+  const loginButton = document.querySelector<HTMLButtonElement>(
+    '[data-google-login]',
+  );
+  const logoutButton = document.querySelector<HTMLButtonElement>(
+    '[data-member-logout]',
+  );
+
+  function actualizarInterfaz(user: Awaited<ReturnType<typeof getUser>>) {
+    const signedIn = Boolean(user);
+    const displayName = user?.name || user?.email || 'lector';
+
+    if (loginButton) loginButton.hidden = signedIn;
+    if (logoutButton) logoutButton.hidden = !signedIn;
+    if (status) {
+      status.textContent = signedIn
+        ? `Sesión iniciada como ${displayName}. Ya puedes participar.`
+        : 'Inicia sesión con Google para participar en FelixPlace.';
+    }
+
+    document.querySelectorAll<HTMLElement>('[data-member-only]').forEach((el) => {
+      el.hidden = !signedIn;
+    });
+    document.querySelectorAll<HTMLElement>('[data-member-prompt]').forEach((el) => {
+      el.hidden = signedIn;
+    });
+    document.querySelectorAll<HTMLInputElement>('[data-auth-name]').forEach((el) => {
+      el.value = user?.name || user?.email?.split('@')[0] || '';
+    });
+    document.querySelectorAll<HTMLInputElement>('[data-auth-email]').forEach((el) => {
+      el.value = user?.email || '';
+    });
+  }
+
+  try {
+    const callback = await handleAuthCallback();
+    if (callback?.type === 'oauth' && !callback.user) {
+      throw new Error('No se pudo confirmar el acceso con Google.');
+    }
+  } catch {
+    if (status) {
+      status.textContent =
+        'No se pudo completar el acceso. Inténtalo otra vez.';
+    }
+  }
+
+  actualizarInterfaz(await getUser());
+  onAuthChange((_event, user) => actualizarInterfaz(user));
+
+  loginButton?.addEventListener('click', () => oauthLogin('google'));
+  logoutButton?.addEventListener('click', async () => {
+    await logout();
+    actualizarInterfaz(null);
+  });
+</script>
+
+<style>
+  .acceso-miembro {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px 14px;
+    margin: 14px 0;
+  }
+
+  .acceso-miembro p {
+    flex: 1 1 240px;
+    margin: 0;
+    color: #596579;
+    line-height: 1.5;
+  }
+
+  button {
+    padding: 10px 14px;
+    border: 0;
+    border-radius: 8px;
+    background: #1769aa;
+    color: #fff;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  button:hover { background: #12578f; }
+  button:focus-visible { outline: 3px solid #16c8ee; outline-offset: 3px; }
+</style>

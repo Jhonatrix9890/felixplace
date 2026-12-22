@@ -8,6 +8,7 @@ import { marked } from 'marked';
 import sanitizeHtml from 'sanitize-html';
 import ShareBar from '../../components/ShareBar.astro';
 import RelatedPosts from '../../components/RelatedPosts.astro';
+import MemberAuth from '../../components/MemberAuth.astro';
 
 const slug = Astro.params.slug ?? '';
 const db = getDatabase();
@@ -178,8 +179,10 @@ const articleHtml = post
         <section class="comentarios">
           <h2>Comentarios</h2>
           <p class="ayuda">
-            Tu comentario será revisado antes de aparecer públicamente.
+            Inicia sesión con Google para comentar. Revisaremos tu comentario
+            antes de publicarlo.
           </p>
+          <MemberAuth />
 
           {commentSent && (
             <p class="aviso exito" aria-live="polite">
@@ -207,20 +210,12 @@ const articleHtml = post
             </div>
           )}
 
-          <h3>Escribe un comentario</h3>
+          <p data-member-prompt>
+            Después de iniciar sesión podrás escribir un comentario.
+          </p>
 
-          <form method="POST" action={actions.submitComment}>
+          <form method="POST" action={actions.submitComment} data-member-only hidden>
             <input type="hidden" name="post_id" value={post.id} />
-
-            <label for="display_name">Tu nombre</label>
-            <input
-              id="display_name"
-              name="display_name"
-              type="text"
-              minlength="2"
-              maxlength="80"
-              required
-            />
 
             <label for="body">Comentario</label>
             <textarea
@@ -365,6 +360,8 @@ const articleHtml = post
     gap: 10px;
     margin-top: 24px;
   }
+
+  form[hidden] { display: none; }
 
   label {
     margin-top: 8px;

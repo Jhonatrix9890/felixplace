@@ -37,17 +37,20 @@ const fechaActualizacion = new Intl.DateTimeFormat('es-EC', {
     <section class="bloque">
       <h2>2. Datos que podemos recibir</h2>
       <p>
-        Si envías un comentario, recibimos el nombre que escribas y el contenido
-        del comentario. Los comentarios quedan pendientes de revisión y solo se
-        muestran públicamente si son aprobados.
+        Para comentar o enviar una consulta o sugerencia, puedes iniciar sesión
+        con Google. Recibimos el nombre y correo asociados a esa cuenta, el
+        contenido del comentario o mensaje y un identificador técnico de la
+        cuenta. Los comentarios quedan pendientes de revisión y solo se muestran
+        públicamente si son aprobados.
       </p>
       <p>
         Si utilizas el formulario de contacto, recibimos tu nombre, correo
         electrónico, asunto, tipo de mensaje y el texto que escribas.
       </p>
       <p>
-        Las cuentas administrativas utilizan datos de acceso gestionados por
-        Netlify Identity. No solicitamos contraseñas de visitantes.
+        Netlify Identity gestiona el inicio de sesión con Google y las cuentas
+        administrativas. FelixPlace no recibe ni almacena tu contraseña de
+        Google.
       </p>
     </section>
 
@@ -69,6 +72,8 @@ const fechaActualizacion = new Intl.DateTimeFormat('es-EC', {
         Las publicaciones, los comentarios y los mensajes del formulario se
         almacenan en una base de datos de Netlify. Netlify también proporciona
         servicios de alojamiento e inicio de sesión para la administración.
+        El identificador técnico vinculado a la cuenta se guarda junto al
+        comentario o mensaje para administrar la participación y prevenir abuso.
       </p>
       <p>
         Las páginas pueden cargar videos de YouTube y las imágenes de noticias

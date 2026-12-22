@@ -1,0 +1,256 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import MemberAuth from '../../components/MemberAuth.astro';
+---
+
+<BaseLayout
+  title="Unir archivos PDF online gratis | FelixPlace"
+  description="Combina varios archivos PDF en un solo documento desde el navegador. Ordena los archivos antes de unirlos; no se cargan a FelixPlace."
+>
+  <main class="pagina">
+    <nav class="miga" aria-label="Ruta de navegación">
+      <a href="/herramientas">Herramientas</a><span aria-hidden="true">/</span>
+      <span>Unir PDF</span>
+    </nav>
+
+    <header class="intro">
+      <p class="etiqueta">HERRAMIENTA GRATUITA</p>
+      <h1>Unir archivos PDF</h1>
+      <p>
+        Combina dos o más documentos PDF en un solo archivo. Puedes cambiar el
+        orden antes de unirlos. Los documentos se procesan en tu navegador.
+      </p>
+    </header>
+
+    <MemberAuth />
+
+    <section class="unidor" data-member-only hidden>
+      <label class="selector" for="pdf-files">Selecciona archivos PDF</label>
+      <input id="pdf-files" type="file" accept="application/pdf,.pdf" multiple />
+      <p class="nota">Selecciona entre 2 y 15 archivos PDF, hasta 50 MB en total.</p>
+
+      <h2 class="subtitulo">Orden de unión</h2>
+      <ol class="lista" data-file-list aria-live="polite">
+        <li class="vacio">Todavía no has seleccionado archivos.</li>
+      </ol>
+
+      <button type="button" data-merge disabled>Unir PDF</button>
+      <p class="estado" data-pdf-status role="status" aria-live="polite">
+        Selecciona los archivos para empezar.
+      </p>
+
+      <a class="descargar" data-download hidden download="felixplace-pdf-unido.pdf">
+        Descargar PDF unido
+      </a>
+    </section>
+
+    <section class="explicacion">
+      <h2>Cómo unir varios documentos PDF</h2>
+      <p>
+        Selecciona los archivos que quieras combinar. La lista muestra el orden
+        de las páginas en el resultado; usa las flechas para subir o bajar cada
+        documento. Después pulsa “Unir PDF” y descarga el archivo resultante.
+      </p>
+      <h2>Privacidad de tus archivos</h2>
+      <p>
+        La unión se realiza localmente en el navegador. Los PDF no se envían a
+        FelixPlace ni se almacenan en una base de datos. Esta herramienta no
+        puede procesar documentos cifrados con contraseña o PDF dañados.
+      </p>
+    </section>
+  </main>
+</BaseLayout>
+
+<script>
+  import { PDFDocument } from 'pdf-lib';
+
+  const selector = document.querySelector<HTMLInputElement>('#pdf-files');
+  const lista = document.querySelector<HTMLOListElement>('[data-file-list]');
+  const estado = document.querySelector<HTMLElement>('[data-pdf-status]');
+  const unir = document.querySelector<HTMLButtonElement>('[data-merge]');
+  const descarga = document.querySelector<HTMLAnchorElement>('[data-download]');
+
+  const MAX_FILES = 15;
+  const MAX_TOTAL_BYTES = 50 * 1024 * 1024;
+  let archivos: File[] = [];
+  let urlAnterior: string | null = null;
+
+  function mostrarEstado(mensaje: string, tipo = 'neutral') {
+    if (!estado) return;
+    estado.textContent = mensaje;
+    estado.dataset.state = tipo;
+  }
+
+  function actualizarLista() {
+    if (!lista || !unir) return;
+    lista.replaceChildren();
+
+    if (archivos.length === 0) {
+      const vacio = document.createElement('li');
+      vacio.className = 'vacio';
+      vacio.textContent = 'Todavía no has seleccionado archivos.';
+      lista.append(vacio);
+    }
+
+    archivos.forEach((archivo, indice) => {
+      const elemento = document.createElement('li');
+      elemento.className = 'archivo';
+      const nombre = document.createElement('span');
+      nombre.className = 'nombre';
+      nombre.textContent = `${indice + 1}. ${archivo.name}`;
+
+      const controles = document.createElement('span');
+      controles.className = 'controles';
+
+      const arriba = document.createElement('button');
+      arriba.type = 'button';
+      arriba.className = 'control';
+      arriba.textContent = 'Subir';
+      arriba.setAttribute('aria-label', `Subir ${archivo.name}`);
+      arriba.disabled = indice === 0;
+      arriba.dataset.move = 'up';
+      arriba.dataset.index = String(indice);
+
+      const abajo = document.createElement('button');
+      abajo.type = 'button';
+      abajo.className = 'control';
+      abajo.textContent = 'Bajar';
+      abajo.setAttribute('aria-label', `Bajar ${archivo.name}`);
+      abajo.disabled = indice === archivos.length - 1;
+      abajo.dataset.move = 'down';
+      abajo.dataset.index = String(indice);
+
+      const quitar = document.createElement('button');
+      quitar.type = 'button';
+      quitar.className = 'control eliminar';
+      quitar.textContent = 'Quitar';
+      quitar.setAttribute('aria-label', `Quitar ${archivo.name}`);
+      quitar.dataset.move = 'remove';
+      quitar.dataset.index = String(indice);
+
+      controles.append(arriba, abajo, quitar);
+      elemento.append(nombre, controles);
+      lista.append(elemento);
+    });
+
+    unir.disabled = archivos.length < 2;
+  }
+
+  selector?.addEventListener('change', () => {
+    if (descarga) descarga.hidden = true;
+    if (urlAnterior) URL.revokeObjectURL(urlAnterior);
+    urlAnterior = null;
+
+    const nuevos = Array.from(selector.files ?? []);
+    if (nuevos.length > MAX_FILES) {
+      archivos = [];
+      mostrarEstado(`Selecciona un máximo de ${MAX_FILES} archivos.`, 'error');
+    } else if (nuevos.some((file) => !file.name.toLowerCase().endsWith('.pdf'))) {
+      archivos = [];
+      mostrarEstado('Todos los archivos seleccionados deben tener formato PDF.', 'error');
+    } else if (nuevos.reduce((total, file) => total + file.size, 0) > MAX_TOTAL_BYTES) {
+      archivos = [];
+      mostrarEstado('El tamaño total no puede superar los 50 MB.', 'error');
+    } else {
+      archivos = nuevos;
+      mostrarEstado(
+        archivos.length < 2
+          ? 'Selecciona al menos dos archivos PDF.'
+          : `${archivos.length} archivos listos. Revisa el orden antes de unirlos.`,
+        archivos.length < 2 ? 'error' : 'neutral',
+      );
+    }
+    actualizarLista();
+  });
+
+  lista?.addEventListener('click', (event) => {
+    const boton = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-move]');
+    if (!boton) return;
+    const indice = Number(boton.dataset.index);
+    const accion = boton.dataset.move;
+
+    if (accion === 'remove') archivos.splice(indice, 1);
+    if (accion === 'up' && indice > 0) {
+      [archivos[indice - 1], archivos[indice]] = [archivos[indice], archivos[indice - 1]];
+    }
+    if (accion === 'down' && indice < archivos.length - 1) {
+      [archivos[indice + 1], archivos[indice]] = [archivos[indice], archivos[indice + 1]];
+    }
+    if (descarga) descarga.hidden = true;
+    actualizarLista();
+  });
+
+  unir?.addEventListener('click', async () => {
+    if (archivos.length < 2 || !descarga || !unir) return;
+    unir.disabled = true;
+    descarga.hidden = true;
+    mostrarEstado('Uniendo los documentos en este navegador…');
+
+    try {
+      const documentoFinal = await PDFDocument.create();
+      for (const archivo of archivos) {
+        const documentoOrigen = await PDFDocument.load(await archivo.arrayBuffer());
+        const paginas = await documentoFinal.copyPages(
+          documentoOrigen,
+          documentoOrigen.getPageIndices(),
+        );
+        paginas.forEach((pagina) => documentoFinal.addPage(pagina));
+      }
+
+      const bytes = await documentoFinal.save();
+      const blob = new Blob([new Uint8Array(bytes).buffer], {
+        type: 'application/pdf',
+      });
+      if (urlAnterior) URL.revokeObjectURL(urlAnterior);
+      urlAnterior = URL.createObjectURL(blob);
+      descarga.href = urlAnterior;
+      descarga.hidden = false;
+      mostrarEstado('PDF unido correctamente. Ya puedes descargarlo.', 'success');
+    } catch {
+      mostrarEstado(
+        'No se pudo leer uno de los PDF. Comprueba que no tenga contraseña y que el archivo no esté dañado.',
+        'error',
+      );
+    } finally {
+      unir.disabled = archivos.length < 2;
+    }
+  });
+
+  window.addEventListener('pagehide', () => {
+    if (urlAnterior) URL.revokeObjectURL(urlAnterior);
+  });
+</script>
+
+<style>
+  .pagina { width: min(900px, calc(100% - 40px)); margin: 0 auto; padding: 42px 0 32px; }
+  .miga { display: flex; gap: 10px; color: #647084; font-size: 0.92rem; }
+  .miga a { color: #1769aa; }
+  .intro { margin: 26px 0; }
+  .etiqueta { color: #1769aa; font-size: 0.82rem; font-weight: 800; letter-spacing: 0.08em; }
+  h1 { margin: 8px 0; color: #102247; font-size: clamp(2rem, 6vw, 3.1rem); line-height: 1.12; }
+  .intro > p:last-child, .nota, .explicacion p { color: #526075; line-height: 1.7; }
+  .unidor, .explicacion { padding: 22px; border: 1px solid #dce5ef; border-radius: 12px; background: #fff; }
+  .selector, .subtitulo { display: block; margin: 0 0 10px; color: #172033; font-weight: 700; }
+  input[type='file'] { display: block; width: 100%; padding: 12px; border: 1px solid #cbd5e1; border-radius: 8px; color: #465166; }
+  .nota { margin: 8px 0 20px; font-size: 0.92rem; }
+  .subtitulo { margin-top: 18px; font-size: 1rem; }
+  .lista { display: grid; gap: 8px; margin: 0 0 16px; padding: 0; list-style: none; }
+  .archivo { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border: 1px solid #dce5ef; border-radius: 8px; }
+  .nombre { min-width: 0; overflow-wrap: anywhere; color: #465166; }
+  .controles { display: flex; flex-wrap: wrap; gap: 6px; }
+  button, .control, .descargar { min-height: 40px; padding: 9px 13px; border: 0; border-radius: 8px; background: #1769aa; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+  button:hover, .descargar:hover { background: #12578f; }
+  button:disabled { cursor: not-allowed; opacity: 0.55; }
+  .control { min-height: 34px; padding: 6px 9px; border: 1px solid #cbd5e1; background: #fff; color: #172033; font-size: 0.82rem; }
+  .control:hover { background: #f1f5f9; }
+  .control.eliminar { color: #a12222; }
+  .vacio { padding: 12px; color: #647084; }
+  .estado { min-height: 24px; color: #526075; line-height: 1.5; }
+  .estado[data-state='success'] { color: #14733d; }
+  .estado[data-state='error'] { color: #b42318; }
+  .descargar { display: inline-block; margin-top: 4px; text-decoration: none; }
+  .explicacion { margin-top: 22px; }
+  .explicacion h2 { margin-top: 24px; color: #102247; font-size: 1.25rem; }
+  .explicacion h2:first-child { margin-top: 0; }
+  @media (max-width: 600px) { .pagina { width: min(100% - 32px, 900px); padding-top: 28px; } .unidor, .explicacion { padding: 18px; } .archivo { align-items: flex-start; flex-direction: column; } }
+</style>

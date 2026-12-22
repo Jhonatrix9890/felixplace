@@ -6,7 +6,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 
 Astro.response.headers.set(
   'Netlify-CDN-Cache-Control',
-  'public, s-maxage=300, stale-while-revalidate=300',
+  'public, s-maxage=300, stale-while-revalidate=300, durable',
 );
 
 const db = getDatabase();

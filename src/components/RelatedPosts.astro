@@ -1,0 +1,117 @@
+---
+interface RelatedPost {
+  title: string;
+  slug: string;
+  description?: string | null;
+  image_url?: string | null;
+  image_alt?: string | null;
+}
+
+interface Props {
+  posts: RelatedPost[];
+  kind: 'noticias' | 'tutoriales';
+}
+
+const { posts, kind } = Astro.props;
+const titulo = kind === 'noticias' ? 'Noticias relacionadas' : 'Tutoriales relacionados';
+---
+
+{posts.length > 0 && (
+  <section class="relacionados" aria-labelledby="relacionados-titulo">
+    <h2 id="relacionados-titulo">{titulo}</h2>
+    <div class="relacionados-lista">
+      {posts.map((post) => (
+        <article class="relacionado">
+          {post.image_url && (
+            <a class="relacionado-imagen" href={`/${kind}/${post.slug}`} tabindex="-1" aria-hidden="true">
+              <img src={post.image_url} alt={post.image_alt || post.title} loading="lazy" />
+            </a>
+          )}
+          <div class="relacionado-contenido">
+            <h3><a href={`/${kind}/${post.slug}`}>{post.title}</a></h3>
+            {post.description && <p>{post.description}</p>}
+            <a class="relacionado-enlace" href={`/${kind}/${post.slug}`}>
+              Leer {kind === 'noticias' ? 'noticia' : 'tutorial'}
+            </a>
+          </div>
+        </article>
+      ))}
+    </div>
+  </section>
+)}
+
+<style>
+  .relacionados {
+    margin: 24px 0;
+    padding: clamp(1.25rem, 5vw, 2rem);
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 4px 18px rgb(23 32 51 / 5%);
+  }
+
+  h2 {
+    margin: 0 0 18px;
+    color: #172033;
+  }
+
+  .relacionados-lista {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+    gap: 14px;
+  }
+
+  .relacionado {
+    overflow: hidden;
+    border: 1px solid #e2e8f0;
+    border-radius: 9px;
+    background: #fff;
+  }
+
+  .relacionado-imagen {
+    display: block;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    background: #f3f5f8;
+  }
+
+  .relacionado-imagen img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .relacionado-contenido {
+    padding: 14px;
+  }
+
+  h3 {
+    margin: 0 0 8px;
+    font-size: 1.05rem;
+    line-height: 1.4;
+  }
+
+  h3 a {
+    color: #172033;
+    text-decoration: none;
+  }
+
+  h3 a:hover,
+  .relacionado-enlace:hover {
+    color: #1769aa;
+    text-decoration: underline;
+  }
+
+  p {
+    margin: 0 0 12px;
+    color: #596579;
+    line-height: 1.55;
+  }
+
+  .relacionado-enlace {
+    color: #1769aa;
+    font-weight: 700;
+    text-decoration: none;
+  }
+</style>

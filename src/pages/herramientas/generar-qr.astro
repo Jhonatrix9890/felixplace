@@ -1,0 +1,156 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import MemberAuth from '../../components/MemberAuth.astro';
+---
+
+<BaseLayout
+  title="Generador de códigos QR gratis | FelixPlace"
+  description="Crea un código QR a partir de un enlace o texto y descárgalo como imagen PNG. El contenido se procesa localmente en tu navegador."
+>
+  <main class="pagina">
+    <nav class="miga" aria-label="Ruta de navegación">
+      <a href="/herramientas">Herramientas</a><span aria-hidden="true">/</span>
+      <span>Generar QR</span>
+    </nav>
+
+    <header class="intro">
+      <p class="etiqueta">HERRAMIENTA GRATUITA</p>
+      <h1>Generador de códigos QR</h1>
+      <p>
+        Crea un código QR para un enlace o texto y descárgalo como imagen PNG.
+        El contenido se procesa en tu navegador y no se envía a FelixPlace.
+      </p>
+    </header>
+
+    <MemberAuth />
+
+    <section class="generador" data-member-only hidden>
+      <label for="qr-texto">Enlace o texto para incluir en el QR</label>
+      <textarea
+        id="qr-texto"
+        maxlength="1800"
+        rows="4"
+        placeholder="https://felixplace.com"
+      ></textarea>
+
+      <div class="acciones">
+        <button type="button" data-generate>Generar código QR</button>
+        <button type="button" class="secundario" data-clear>Limpiar</button>
+      </div>
+
+      <p class="estado" data-qr-status role="status" aria-live="polite">
+        Escribe el contenido que quieres codificar.
+      </p>
+
+      <div class="resultado" data-qr-result hidden>
+        <img data-qr-image alt="Código QR generado" width="280" height="280" />
+        <a class="descargar" data-download download="felixplace-codigo-qr.png">
+          Descargar imagen PNG
+        </a>
+      </div>
+    </section>
+
+    <section class="explicacion">
+      <h2>¿Qué puedes guardar en un código QR?</h2>
+      <p>
+        Puedes codificar una dirección web, una frase o datos breves. Cuando
+        alguien escanea la imagen con la cámara de su teléfono, podrá leer el
+        texto o abrir el enlace, según el contenido que hayas escrito.
+      </p>
+      <h2>Antes de compartirlo</h2>
+      <p>
+        Comprueba que el texto o la dirección sean correctos y comparte el QR
+        solo con contenido confiable. Un código QR no verifica si un enlace es
+        seguro.
+      </p>
+      <h2>Privacidad</h2>
+      <p>
+        El QR se genera dentro de tu navegador. FelixPlace no recibe ni guarda
+        el texto o enlace que ingreses.
+      </p>
+    </section>
+  </main>
+</BaseLayout>
+
+<script>
+  import QRCode from 'qrcode';
+
+  const texto = document.querySelector<HTMLTextAreaElement>('#qr-texto');
+  const estado = document.querySelector<HTMLElement>('[data-qr-status]');
+  const resultado = document.querySelector<HTMLElement>('[data-qr-result]');
+  const imagen = document.querySelector<HTMLImageElement>('[data-qr-image]');
+  const descarga = document.querySelector<HTMLAnchorElement>('[data-download]');
+
+  document.querySelector('[data-generate]')?.addEventListener('click', async () => {
+    if (!texto || !estado || !resultado || !imagen || !descarga) return;
+    const valor = texto.value.trim();
+
+    if (!valor) {
+      resultado.hidden = true;
+      estado.textContent = 'Escribe un enlace o texto para generar el código.';
+      estado.dataset.state = 'error';
+      texto.focus();
+      return;
+    }
+
+    try {
+      const dataUrl = await QRCode.toDataURL(valor, {
+        errorCorrectionLevel: 'M',
+        margin: 3,
+        width: 320,
+        color: { dark: '#102247', light: '#ffffff' },
+      });
+      imagen.src = dataUrl;
+      imagen.alt = 'Código QR generado para el contenido ingresado';
+      descarga.href = dataUrl;
+      resultado.hidden = false;
+      estado.textContent = 'Código QR listo para descargar.';
+      estado.dataset.state = 'success';
+    } catch {
+      resultado.hidden = true;
+      estado.textContent =
+        'No se pudo generar el QR. Prueba con un texto o enlace más corto.';
+      estado.dataset.state = 'error';
+    }
+  });
+
+  document.querySelector('[data-clear]')?.addEventListener('click', () => {
+    if (texto) texto.value = '';
+    if (resultado) resultado.hidden = true;
+    if (estado) {
+      estado.textContent = 'Escribe el contenido que quieres codificar.';
+      estado.dataset.state = 'neutral';
+    }
+    texto?.focus();
+  });
+</script>
+
+<style>
+  .pagina { width: min(900px, calc(100% - 40px)); margin: 0 auto; padding: 42px 0 32px; }
+  .miga { display: flex; gap: 10px; color: #647084; font-size: 0.92rem; }
+  .miga a, .explicacion a { color: #1769aa; }
+  .intro { margin: 26px 0; }
+  .etiqueta { color: #1769aa; font-size: 0.82rem; font-weight: 800; letter-spacing: 0.08em; }
+  h1 { margin: 8px 0; color: #102247; font-size: clamp(2rem, 6vw, 3.1rem); line-height: 1.12; }
+  .intro > p:last-child, .explicacion p { color: #526075; line-height: 1.7; }
+  .generador, .explicacion { padding: 22px; border: 1px solid #dce5ef; border-radius: 12px; background: #fff; }
+  .generador > label { display: block; margin-bottom: 9px; color: #172033; font-weight: 700; }
+  textarea { display: block; width: 100%; padding: 13px; resize: vertical; border: 1px solid #cbd5e1; border-radius: 8px; color: #172033; font: inherit; line-height: 1.5; }
+  textarea:focus-visible { outline: 3px solid rgb(23 105 170 / 22%); border-color: #1769aa; }
+  .acciones { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+  button { min-height: 42px; padding: 10px 14px; border: 0; border-radius: 8px; background: #1769aa; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+  button:hover { background: #12578f; }
+  button.secundario { border: 1px solid #cbd5e1; background: #fff; color: #172033; }
+  button.secundario:hover { background: #f1f5f9; }
+  .estado { min-height: 24px; color: #526075; line-height: 1.5; }
+  .estado[data-state='success'] { color: #14733d; }
+  .estado[data-state='error'] { color: #b42318; }
+  .resultado { display: grid; justify-items: start; gap: 14px; margin-top: 12px; }
+  .resultado img { max-width: 100%; height: auto; padding: 10px; border: 1px solid #dce5ef; border-radius: 8px; background: #fff; }
+  .descargar { display: inline-block; padding: 10px 14px; border-radius: 8px; background: #1769aa; color: #fff; font-weight: 700; text-decoration: none; }
+  .descargar:hover { background: #12578f; }
+  .explicacion { margin-top: 22px; }
+  .explicacion h2 { margin-top: 24px; color: #102247; font-size: 1.25rem; }
+  .explicacion h2:first-child { margin-top: 0; }
+  @media (max-width: 600px) { .pagina { width: min(100% - 32px, 900px); padding-top: 28px; } .generador, .explicacion { padding: 18px; } }
+</style>

@@ -49,6 +49,10 @@ import MemberAuth from '../../components/MemberAuth.astro';
         Selecciona una imagen para empezar.
       </p>
 
+      <div class="estado-vacio" data-convert-empty>
+        <span aria-hidden="true">▧</span>
+        <p>La vista previa aparecerá aquí después de convertir una imagen.</p>
+      </div>
       <div class="resultado" data-convert-result hidden>
         <img data-convert-preview alt="Vista previa de la imagen convertida" />
         <p data-convert-info></p>
@@ -85,6 +89,7 @@ import MemberAuth from '../../components/MemberAuth.astro';
   const boton = document.querySelector<HTMLButtonElement>('[data-convert]');
   const estado = document.querySelector<HTMLElement>('[data-convert-status]');
   const resultado = document.querySelector<HTMLElement>('[data-convert-result]');
+  const vacio = document.querySelector<HTMLElement>('[data-convert-empty]');
   const vista = document.querySelector<HTMLImageElement>('[data-convert-preview]');
   const info = document.querySelector<HTMLElement>('[data-convert-info]');
   const descarga = document.querySelector<HTMLAnchorElement>('[data-convert-download]');
@@ -123,6 +128,7 @@ import MemberAuth from '../../components/MemberAuth.astro';
     if (urlResultado) URL.revokeObjectURL(urlResultado);
     urlResultado = null;
     if (resultado) resultado.hidden = true;
+    if (vacio) vacio.hidden = false;
     if (!archivo) {
       if (boton) boton.disabled = true;
       mensaje('Selecciona una imagen para empezar.');
@@ -154,6 +160,7 @@ import MemberAuth from '../../components/MemberAuth.astro';
     boton.disabled = true;
     selector.disabled = true;
     resultado.hidden = true;
+      if (vacio) vacio.hidden = false;
     mensaje('Convirtiendo imagen en este navegador…');
     let bitmap: ImageBitmap | null = null;
     try {
@@ -191,6 +198,7 @@ import MemberAuth from '../../components/MemberAuth.astro';
       descarga.download = `${archivoActual.name.replace(/\.[^.]+$/, '')}.${extensiones[tipoSalida]}`;
       info.textContent = `${bitmap.width} × ${bitmap.height} px · ${peso(archivoActual.size)} → ${peso(blob.size)}`;
       resultado.hidden = false;
+      if (vacio) vacio.hidden = true;
       mensaje('Conversión terminada. Ya puedes descargar la imagen.', 'success');
     } catch (error) {
       const texto = error instanceof Error ? error.message : 'No se pudo convertir la imagen.';
@@ -227,6 +235,10 @@ import MemberAuth from '../../components/MemberAuth.astro';
   .estado[data-state='success'] { color: #14733d; }
   .estado[data-state='error'] { color: #b42318; }
   .resultado { display: grid; justify-items: start; gap: 10px; margin-top: 16px; }
+  .resultado[hidden], .estado-vacio[hidden] { display: none !important; }
+  .estado-vacio { display: grid; place-items: center; min-height: 150px; margin-top: 16px; padding: 22px; border: 1px dashed #cbd5e1; border-radius: 10px; background: #f8fafc; color: #647084; text-align: center; }
+  .estado-vacio span { color: #1769aa; font-size: 2rem; }
+  .estado-vacio p { margin: 8px 0 0; }
   .resultado img { max-width: 100%; max-height: 420px; padding: 8px; border: 1px solid #dce5ef; border-radius: 8px; object-fit: contain; }
   .resultado p { color: #465166; line-height: 1.5; }
   .explicacion { margin-top: 22px; }

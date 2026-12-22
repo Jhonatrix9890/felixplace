@@ -25,13 +25,65 @@ import MemberAuth from '../../components/MemberAuth.astro';
     <MemberAuth />
 
     <section class="generador" data-member-only hidden>
-      <label for="qr-texto">Enlace o texto para incluir en el QR</label>
-      <textarea
-        id="qr-texto"
-        maxlength="1800"
-        rows="4"
-        placeholder="https://felixplace.com"
-      ></textarea>
+      <label for="qr-tipo">Tipo de código</label>
+      <select id="qr-tipo">
+        <option value="url">Enlace web</option>
+        <option value="text">Texto</option>
+        <option value="wifi">Red Wi-Fi</option>
+        <option value="contact">Contacto (vCard)</option>
+        <option value="email">Correo electrónico</option>
+        <option value="phone">Llamada telefónica</option>
+        <option value="sms">Mensaje SMS</option>
+      </select>
+
+      <div class="campos-qr" data-qr-fields="url">
+        <label for="qr-url">Dirección web</label>
+        <input id="qr-url" type="url" maxlength="1800" placeholder="https://felixplace.com" />
+      </div>
+      <div class="campos-qr" data-qr-fields="text" hidden>
+        <label for="qr-texto">Texto</label>
+        <textarea id="qr-texto" maxlength="1800" rows="4" placeholder="Escribe el texto que quieres compartir"></textarea>
+      </div>
+      <div class="campos-qr" data-qr-fields="wifi" hidden>
+        <label for="qr-wifi-name">Nombre de la red Wi-Fi</label>
+        <input id="qr-wifi-name" type="text" maxlength="100" autocomplete="off" />
+        <label for="qr-wifi-security">Seguridad</label>
+        <select id="qr-wifi-security">
+          <option value="WPA">WPA/WPA2</option>
+          <option value="WEP">WEP</option>
+          <option value="nopass">Sin contraseña</option>
+        </select>
+        <label for="qr-wifi-password" data-wifi-password-label>Contraseña</label>
+        <input id="qr-wifi-password" type="password" maxlength="100" autocomplete="new-password" data-wifi-password />
+      </div>
+      <div class="campos-qr" data-qr-fields="contact" hidden>
+        <label for="qr-contact-name">Nombre</label>
+        <input id="qr-contact-name" type="text" maxlength="100" autocomplete="name" />
+        <label for="qr-contact-phone">Teléfono (opcional)</label>
+        <input id="qr-contact-phone" type="tel" maxlength="30" autocomplete="tel" />
+        <label for="qr-contact-email">Correo (opcional)</label>
+        <input id="qr-contact-email" type="email" maxlength="254" autocomplete="email" />
+        <label for="qr-contact-org">Organización (opcional)</label>
+        <input id="qr-contact-org" type="text" maxlength="100" autocomplete="organization" />
+      </div>
+      <div class="campos-qr" data-qr-fields="email" hidden>
+        <label for="qr-email">Correo destinatario</label>
+        <input id="qr-email" type="email" maxlength="254" autocomplete="email" />
+        <label for="qr-email-subject">Asunto (opcional)</label>
+        <input id="qr-email-subject" type="text" maxlength="150" />
+        <label for="qr-email-body">Mensaje (opcional)</label>
+        <textarea id="qr-email-body" maxlength="1000" rows="3"></textarea>
+      </div>
+      <div class="campos-qr" data-qr-fields="phone" hidden>
+        <label for="qr-phone">Número de teléfono</label>
+        <input id="qr-phone" type="tel" maxlength="30" placeholder="+593..." />
+      </div>
+      <div class="campos-qr" data-qr-fields="sms" hidden>
+        <label for="qr-sms-phone">Número de teléfono</label>
+        <input id="qr-sms-phone" type="tel" maxlength="30" placeholder="+593..." />
+        <label for="qr-sms-body">Mensaje (opcional)</label>
+        <textarea id="qr-sms-body" maxlength="500" rows="3"></textarea>
+      </div>
 
       <div class="acciones">
         <button type="button" data-generate>Generar código QR</button>
@@ -39,9 +91,13 @@ import MemberAuth from '../../components/MemberAuth.astro';
       </div>
 
       <p class="estado" data-qr-status role="status" aria-live="polite">
-        Escribe el contenido que quieres codificar.
+        Elige el tipo de código e ingresa sus datos.
       </p>
 
+      <div class="estado-vacio" data-qr-empty>
+        <span aria-hidden="true">▦</span>
+        <p>Tu código QR aparecerá aquí cuando lo generes.</p>
+      </div>
       <div class="resultado" data-qr-result hidden>
         <img data-qr-image alt="Código QR generado" width="280" height="280" />
         <a class="descargar" data-download download="felixplace-codigo-qr.png">
@@ -53,9 +109,10 @@ import MemberAuth from '../../components/MemberAuth.astro';
     <section class="explicacion">
       <h2>¿Qué puedes guardar en un código QR?</h2>
       <p>
-        Puedes codificar una dirección web, una frase o datos breves. Cuando
-        alguien escanea la imagen con la cámara de su teléfono, podrá leer el
-        texto o abrir el enlace, según el contenido que hayas escrito.
+        Puedes crear códigos para enlaces, texto, redes Wi-Fi, contactos,
+        correos, llamadas y mensajes SMS. El teléfono que escanee el QR puede
+        mostrar una acción para conectarse, guardar el contacto o abrir la app
+        correspondiente.
       </p>
       <h2>Antes de compartirlo</h2>
       <p>
@@ -75,21 +132,120 @@ import MemberAuth from '../../components/MemberAuth.astro';
 <script>
   import QRCode from 'qrcode';
 
-  const texto = document.querySelector<HTMLTextAreaElement>('#qr-texto');
+  const tipo = document.querySelector<HTMLSelectElement>('#qr-tipo');
+  const campos = document.querySelectorAll<HTMLElement>('[data-qr-fields]');
   const estado = document.querySelector<HTMLElement>('[data-qr-status]');
   const resultado = document.querySelector<HTMLElement>('[data-qr-result]');
+  const vacio = document.querySelector<HTMLElement>('[data-qr-empty]');
   const imagen = document.querySelector<HTMLImageElement>('[data-qr-image]');
   const descarga = document.querySelector<HTMLAnchorElement>('[data-download]');
 
+  const escapearWifi = (valor: string) => valor.replace(/[\\;,:]/g, '\\$&');
+  const escapearVcard = (valor: string) => valor
+    .replace(/\\/g, '\\\\')
+    .replace(/\n/g, '\\n')
+    .replace(/([,;])/g, '\\$1');
+
+  function obtenerContenido(): string {
+    if (!tipo) return '';
+    const valor = (selector: string) =>
+      document.querySelector<HTMLInputElement | HTMLTextAreaElement>(selector)?.value.trim() ?? '';
+
+    switch (tipo.value) {
+      case 'url': {
+        const url = valor('#qr-url');
+        if (!url) return '';
+        const parsed = new URL(url);
+        if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+          throw new Error('El enlace debe empezar con http:// o https://.');
+        }
+        return parsed.toString();
+      }
+      case 'text': return valor('#qr-texto');
+      case 'wifi': {
+        const ssid = valor('#qr-wifi-name');
+        const security = document.querySelector<HTMLSelectElement>('#qr-wifi-security')?.value || 'WPA';
+        const password = valor('#qr-wifi-password');
+        if (!ssid) return '';
+        if (security !== 'nopass' && !password) throw new Error('Escribe la contraseña de la red Wi-Fi.');
+        return `WIFI:T:${security};S:${escapearWifi(ssid)};P:${security === 'nopass' ? '' : escapearWifi(password)};;`;
+      }
+      case 'contact': {
+        const name = valor('#qr-contact-name');
+        if (!name) return '';
+        const phone = valor('#qr-contact-phone');
+        const email = valor('#qr-contact-email');
+        const organization = valor('#qr-contact-org');
+        return [
+          'BEGIN:VCARD', 'VERSION:3.0', `FN:${escapearVcard(name)}`,
+          phone && `TEL;TYPE=CELL:${escapearVcard(phone)}`,
+          email && `EMAIL:${escapearVcard(email)}`,
+          organization && `ORG:${escapearVcard(organization)}`,
+          'END:VCARD',
+        ].filter(Boolean).join('\n');
+      }
+      case 'email': {
+        const email = valor('#qr-email');
+        if (!email) return '';
+        const params = new URLSearchParams();
+        const subject = valor('#qr-email-subject');
+        const body = valor('#qr-email-body');
+        if (subject) params.set('subject', subject);
+        if (body) params.set('body', body);
+        const query = params.toString();
+        return `mailto:${email}${query ? `?${query}` : ''}`;
+      }
+      case 'phone': {
+        const phone = valor('#qr-phone').replace(/[\s()-]/g, '');
+        if (!phone) return '';
+        if (!/^\+?[0-9]{5,20}$/.test(phone)) throw new Error('Revisa el número de teléfono.');
+        return `tel:${phone}`;
+      }
+      case 'sms': {
+        const phone = valor('#qr-sms-phone').replace(/[\s()-]/g, '');
+        const body = valor('#qr-sms-body');
+        if (!phone) return '';
+        if (!/^\+?[0-9]{5,20}$/.test(phone)) throw new Error('Revisa el número de teléfono.');
+        return `SMSTO:${phone}:${body}`;
+      }
+      default: return '';
+    }
+  }
+
+  function mostrarCampos() {
+    campos.forEach((campo) => {
+      campo.hidden = campo.dataset.qrFields !== tipo?.value;
+    });
+    const seguridad = document.querySelector<HTMLSelectElement>('#qr-wifi-security')?.value;
+    const ocultarPassword = seguridad === 'nopass';
+    const password = document.querySelector<HTMLInputElement>('[data-wifi-password]');
+    const passwordLabel = document.querySelector<HTMLElement>('[data-wifi-password-label]');
+    if (password) password.hidden = ocultarPassword;
+    if (passwordLabel) passwordLabel.hidden = ocultarPassword;
+  }
+
+  tipo?.addEventListener('change', mostrarCampos);
+  document.querySelector('#qr-wifi-security')?.addEventListener('change', mostrarCampos);
+  mostrarCampos();
+
   document.querySelector('[data-generate]')?.addEventListener('click', async () => {
-    if (!texto || !estado || !resultado || !imagen || !descarga) return;
-    const valor = texto.value.trim();
+    if (!estado || !resultado || !imagen || !descarga) return;
+    let valor = '';
+    try {
+      valor = obtenerContenido();
+    } catch (error) {
+      resultado.hidden = true;
+      if (vacio) vacio.hidden = false;
+      estado.textContent = error instanceof Error ? error.message : 'Revisa los datos ingresados.';
+      estado.dataset.state = 'error';
+      return;
+    }
 
     if (!valor) {
       resultado.hidden = true;
-      estado.textContent = 'Escribe un enlace o texto para generar el código.';
+      if (vacio) vacio.hidden = false;
+      estado.textContent = 'Completa los datos para generar el código.';
       estado.dataset.state = 'error';
-      texto.focus();
       return;
     }
 
@@ -104,10 +260,12 @@ import MemberAuth from '../../components/MemberAuth.astro';
       imagen.alt = 'Código QR generado para el contenido ingresado';
       descarga.href = dataUrl;
       resultado.hidden = false;
+      if (vacio) vacio.hidden = true;
       estado.textContent = 'Código QR listo para descargar.';
       estado.dataset.state = 'success';
     } catch {
       resultado.hidden = true;
+      if (vacio) vacio.hidden = false;
       estado.textContent =
         'No se pudo generar el QR. Prueba con un texto o enlace más corto.';
       estado.dataset.state = 'error';
@@ -115,10 +273,11 @@ import MemberAuth from '../../components/MemberAuth.astro';
   });
 
   document.querySelector('[data-clear]')?.addEventListener('click', () => {
-    if (texto) texto.value = '';
+    document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('[data-qr-fields] input, [data-qr-fields] textarea').forEach((campo) => { campo.value = ''; });
     if (resultado) resultado.hidden = true;
+    if (vacio) vacio.hidden = false;
     if (estado) {
-      estado.textContent = 'Escribe el contenido que quieres codificar.';
+      estado.textContent = 'Elige el tipo de código e ingresa sus datos.';
       estado.dataset.state = 'neutral';
     }
     texto?.focus();
@@ -135,7 +294,11 @@ import MemberAuth from '../../components/MemberAuth.astro';
   .intro > p:last-child, .explicacion p { color: #526075; line-height: 1.7; }
   .generador, .explicacion { padding: 22px; border: 1px solid #dce5ef; border-radius: 12px; background: #fff; }
   .generador > label { display: block; margin-bottom: 9px; color: #172033; font-weight: 700; }
-  textarea { display: block; width: 100%; padding: 13px; resize: vertical; border: 1px solid #cbd5e1; border-radius: 8px; color: #172033; font: inherit; line-height: 1.5; }
+  textarea, input, select { display: block; width: 100%; min-height: 42px; padding: 12px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; color: #172033; font: inherit; }
+  textarea { resize: vertical; line-height: 1.5; }
+  .generador > label, .campos-qr label { display: block; margin: 14px 0 7px; color: #172033; font-weight: 700; }
+  .campos-qr { display: grid; gap: 7px; margin-top: 16px; }
+  .campos-qr[hidden], .resultado[hidden] { display: none !important; }
   textarea:focus-visible { outline: 3px solid rgb(23 105 170 / 22%); border-color: #1769aa; }
   .acciones { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
   button { min-height: 42px; padding: 10px 14px; border: 0; border-radius: 8px; background: #1769aa; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
@@ -146,6 +309,10 @@ import MemberAuth from '../../components/MemberAuth.astro';
   .estado[data-state='success'] { color: #14733d; }
   .estado[data-state='error'] { color: #b42318; }
   .resultado { display: grid; justify-items: start; gap: 14px; margin-top: 12px; }
+  .resultado[hidden], .estado-vacio[hidden], input[hidden], label[hidden] { display: none !important; }
+  .estado-vacio { display: grid; place-items: center; min-height: 150px; margin-top: 12px; padding: 22px; border: 1px dashed #cbd5e1; border-radius: 10px; background: #f8fafc; color: #647084; text-align: center; }
+  .estado-vacio span { color: #1769aa; font-size: 2rem; }
+  .estado-vacio p { margin: 8px 0 0; }
   .resultado img { max-width: 100%; height: auto; padding: 10px; border: 1px solid #dce5ef; border-radius: 8px; background: #fff; }
   .descargar { display: inline-block; padding: 10px 14px; border-radius: 8px; background: #1769aa; color: #fff; font-weight: 700; text-decoration: none; }
   .descargar:hover { background: #12578f; }

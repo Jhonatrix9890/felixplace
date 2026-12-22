@@ -5,7 +5,7 @@ import MemberAuth from '../../components/MemberAuth.astro';
 
 <BaseLayout
   title="Letras bonitas para copiar | FelixPlace"
-  description="Convierte letras y números a estilos Unicode como negrita, monoespaciado o ancho completo. Crea texto para copiar en tus publicaciones."
+  description="Crea más de 100 combinaciones de letras Unicode y decoraciones para copiar en mensajes, perfiles y publicaciones."
 >
   <main class="pagina">
     <nav class="miga" aria-label="Ruta de navegación">
@@ -17,8 +17,9 @@ import MemberAuth from '../../components/MemberAuth.astro';
       <p class="etiqueta">HERRAMIENTA GRATUITA</p>
       <h1>Letras bonitas para copiar</h1>
       <p>
-        Convierte letras y números a estilos Unicode para tus mensajes,
-        publicaciones o perfiles. El texto se transforma en tu navegador.
+        Elige entre más de 100 combinaciones de estilos Unicode y decoraciones
+        para tus mensajes, publicaciones o perfiles. El texto se transforma en
+        tu navegador.
       </p>
     </header>
 
@@ -33,12 +34,13 @@ import MemberAuth from '../../components/MemberAuth.astro';
         placeholder="Escribe aquí el texto que quieres transformar"
       ></textarea>
 
-      <label for="estilo-texto">Estilo</label>
-      <select id="estilo-texto">
-        <option value="bold">Negrita matemática</option>
-        <option value="mono">Monoespaciado</option>
-        <option value="fullwidth">Ancho completo</option>
+      <label for="estilo-texto">Estilo (120 combinaciones)</label>
+      <select id="estilo-texto" aria-describedby="ayuda-estilos">
       </select>
+      <p id="ayuda-estilos" class="nota-estilos">
+        Son caracteres Unicode y adornos que puedes copiar; no son archivos de
+        fuente instalables. Algunas aplicaciones podrían mostrarlos distinto.
+      </p>
 
       <div class="acciones">
         <button type="button" data-transform>Transformar texto</button>
@@ -90,27 +92,86 @@ import MemberAuth from '../../components/MemberAuth.astro';
   const estado = document.querySelector<HTMLElement>('[data-text-status]');
   const copiar = document.querySelector<HTMLButtonElement>('[data-copy]');
 
-  const bases = {
-    bold: { upper: 0x1d400, lower: 0x1d41a, digit: 0x1d7ce },
-    mono: { upper: 0x1d670, lower: 0x1d68a, digit: 0x1d7f6 },
-    fullwidth: { upper: 0xff21, lower: 0xff41, digit: 0xff10 },
-  } as const;
+  const fuentes = [
+    { id: 'normal', nombre: 'Texto normal', upper: 65, lower: 97, digit: 48 },
+    { id: 'bold', nombre: 'Negrita', upper: 0x1d400, lower: 0x1d41a, digit: 0x1d7ce },
+    { id: 'italic', nombre: 'Cursiva', upper: 0x1d434, lower: 0x1d44e, exceptions: { h: 'ℎ' } },
+    { id: 'bold-italic', nombre: 'Negrita cursiva', upper: 0x1d468, lower: 0x1d482 },
+    {
+      id: 'script', nombre: 'Caligrafía', upper: 0, lower: 0x1d4b6,
+      exceptions: {
+        A: '𝒜', C: '𝒞', D: '𝒟', G: '𝒢', J: '𝒥', K: '𝒦', N: '𝒩', O: '𝒪', P: '𝒫', Q: '𝒬', S: '𝒮', T: '𝒯', U: '𝒰', V: '𝒱', W: '𝒲', X: '𝒳', Y: '𝒴', Z: '𝒵',
+        B: 'ℬ', E: 'ℰ', F: 'ℱ', H: 'ℋ', I: 'ℐ', L: 'ℒ', M: 'ℳ', R: 'ℛ',
+      },
+    },
+    { id: 'bold-script', nombre: 'Caligrafía gruesa', upper: 0x1d4d0, lower: 0x1d4ea },
+    {
+      id: 'fraktur', nombre: 'Gótica', upper: 0x1d504, lower: 0x1d51e,
+      exceptions: { C: 'ℭ', H: 'ℌ', I: 'ℑ', R: 'ℜ' },
+    },
+    { id: 'double', nombre: 'Doble trazo', upper: 0x1d538, lower: 0x1d552, digit: 0x1d7d8,
+      exceptions: { C: 'ℂ', H: 'ℍ', N: 'ℕ', P: 'ℙ', Q: 'ℚ', R: 'ℝ', Z: 'ℤ' } },
+    { id: 'mono', nombre: 'Monoespaciada', upper: 0x1d670, lower: 0x1d68a, digit: 0x1d7f6 },
+    { id: 'sans-bold', nombre: 'Sans serif gruesa', upper: 0x1d5d4, lower: 0x1d5ee, digit: 0x1d7ec },
+    { id: 'fullwidth', nombre: 'Ancho completo', upper: 0, lower: 0 },
+    { id: 'circled', nombre: 'Letras circulares', upper: 0x24b6, lower: 0x24d0, digit: 0x2460, exceptions: { '0': '⓪' } },
+  ] as const;
 
-  function convertir(texto: string, tipo: keyof typeof bases) {
-    const base = bases[tipo];
+  const adornos = [
+    { id: 'simple', nombre: 'Sin adorno', antes: '', despues: '' },
+    { id: 'stars', nombre: 'Estrellas', antes: '✦ ', despues: ' ✦' },
+    { id: 'corners', nombre: 'Esquinas', antes: '『', despues: '』' },
+    { id: 'ornate', nombre: 'Decorativo', antes: '꧁ ', despues: ' ꧂' },
+    { id: 'hearts', nombre: 'Corazones', antes: '♡ ', despues: ' ♡' },
+    { id: 'flowers', nombre: 'Flores', antes: '❀ ', despues: ' ❀' },
+    { id: 'arrows', nombre: 'Flechas', antes: '➤ ', despues: ' ◀' },
+    { id: 'squares', nombre: 'Cuadros', antes: '【', despues: '】' },
+    { id: 'sparkles', nombre: 'Brillos', antes: '✨ ', despues: ' ✨' },
+    { id: 'parentheses', nombre: 'Paréntesis', antes: '〔', despues: '〕' },
+  ] as const;
+
+  fuentes.forEach((fuente) => {
+    const grupo = document.createElement('optgroup');
+    grupo.label = fuente.nombre;
+    adornos.forEach((adorno) => {
+      const option = document.createElement('option');
+      option.value = `${fuente.id}|${adorno.id}`;
+      option.textContent = adorno.nombre;
+      grupo.append(option);
+    });
+    estilo?.append(grupo);
+  });
+
+  function convertirFuente(texto: string, tipo: (typeof fuentes)[number]['id']) {
+    const base = fuentes.find((fuente) => fuente.id === tipo) ?? fuentes[0];
     return Array.from(texto, (caracter) => {
       const codigo = caracter.codePointAt(0) ?? 0;
+      const excepciones = 'exceptions' in base ? base.exceptions : undefined;
+      if (excepciones && caracter in excepciones) return excepciones[caracter as keyof typeof excepciones];
+      if (tipo === 'fullwidth') {
+        if (codigo === 32) return '　';
+        if (codigo >= 33 && codigo <= 126) return String.fromCodePoint(codigo + 0xfee0);
+      }
       if (codigo >= 65 && codigo <= 90) {
-        return String.fromCodePoint(base.upper + codigo - 65);
+        return base.upper ? String.fromCodePoint(base.upper + codigo - 65) : caracter;
       }
       if (codigo >= 97 && codigo <= 122) {
-        return String.fromCodePoint(base.lower + codigo - 97);
+        return base.lower ? String.fromCodePoint(base.lower + codigo - 97) : caracter;
       }
       if (codigo >= 48 && codigo <= 57) {
-        return String.fromCodePoint(base.digit + codigo - 48);
+        return 'digit' in base && base.digit
+          ? String.fromCodePoint(base.digit + codigo - 48)
+          : caracter;
       }
       return caracter;
     }).join('');
+  }
+
+  function convertir(texto: string, seleccion: string) {
+    const [fuenteId, adornoId] = seleccion.split('|');
+    const fuente = fuentes.find((item) => item.id === fuenteId) ?? fuentes[0];
+    const adorno = adornos.find((item) => item.id === adornoId) ?? adornos[0];
+    return `${adorno.antes}${convertirFuente(texto, fuente.id)}${adorno.despues}`;
   }
 
   document.querySelector('[data-transform]')?.addEventListener('click', () => {
@@ -125,7 +186,7 @@ import MemberAuth from '../../components/MemberAuth.astro';
       return;
     }
 
-    salida.value = convertir(texto, estilo.value as keyof typeof bases);
+    salida.value = convertir(texto, estilo.value);
     copiar.disabled = false;
     estado.textContent = 'Texto transformado. Puedes copiar el resultado.';
     estado.dataset.state = 'success';
@@ -169,6 +230,7 @@ import MemberAuth from '../../components/MemberAuth.astro';
   .convertidor > label { display: block; margin: 16px 0 8px; color: #172033; font-weight: 700; }
   .convertidor > label:first-child { margin-top: 0; }
   textarea, select { display: block; width: 100%; padding: 12px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; color: #172033; font: inherit; line-height: 1.5; }
+  .nota-estilos { margin: 8px 0 0; color: #647084; font-size: 0.9rem; line-height: 1.5; }
   textarea { resize: vertical; }
   #texto-transformado { font-size: 1.15rem; }
   .acciones { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }

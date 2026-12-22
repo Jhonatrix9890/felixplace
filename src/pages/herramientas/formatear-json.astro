@@ -1,0 +1,300 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import MemberAuth from '../../components/MemberAuth.astro';
+---
+
+<BaseLayout
+  title="Formateador JSON online gratis | FelixPlace"
+  description="Formatea, ordena y valida JSON en línea. Revisa errores de sintaxis y copia el resultado; el contenido se procesa en tu navegador."
+>
+  <main class="pagina">
+    <nav class="miga" aria-label="Ruta de navegación">
+      <a href="/herramientas">Herramientas</a><span aria-hidden="true">/</span>
+      <span>Formatear JSON</span>
+    </nav>
+
+    <header class="intro">
+      <p class="etiqueta">HERRAMIENTA GRATUITA</p>
+      <h1>Formateador JSON en línea</h1>
+      <p>
+        Da formato a un texto JSON y comprueba que su sintaxis sea válida. El
+        procesamiento ocurre en este navegador: el contenido no se envía a un
+        servidor.
+      </p>
+    </header>
+
+    <MemberAuth />
+
+    <section class="herramienta" data-member-only hidden>
+      <label for="json-entrada">Pega o escribe tu JSON</label>
+      <textarea
+        id="json-entrada"
+        spellcheck="false"
+        autocomplete="off"
+        autocapitalize="off"
+        placeholder={'{"nombre":"FelixPlace","activo":true,"temas":["tecnología","tutoriales"]}'}
+      ></textarea>
+
+      <div class="acciones">
+        <button type="button" data-format>Formatear</button>
+        <button type="button" class="secundario" data-minify>Compactar</button>
+        <button type="button" class="secundario" data-example>Cargar ejemplo</button>
+        <button type="button" class="secundario" data-clear>Limpiar</button>
+      </div>
+
+      <p class="resultado" data-json-status role="status" aria-live="polite">
+        Pega un JSON para empezar.
+      </p>
+
+      <div class="salida">
+        <div class="salida-titulo">
+          <label for="json-salida">Resultado</label>
+          <button type="button" class="secundario" data-copy disabled>
+            Copiar
+          </button>
+        </div>
+        <textarea
+          id="json-salida"
+          readonly
+          spellcheck="false"
+          aria-label="Resultado del formateador JSON"
+        ></textarea>
+      </div>
+    </section>
+
+    <section class="explicacion">
+      <h2>¿Para qué sirve un formateador JSON?</h2>
+      <p>
+        JSON permite representar datos con objetos, listas, textos, números,
+        valores booleanos y valores nulos. Cuando una respuesta de una API o un
+        archivo aparece en una sola línea, el formateo agrega sangría para
+        reconocer sus niveles y campos.
+      </p>
+      <h2>¿Qué errores puede detectar?</h2>
+      <p>
+        La herramienta identifica errores de sintaxis que impiden interpretar el
+        JSON, como una coma fuera de lugar, comillas sin cerrar o una llave que
+        falta. El mensaje de error permite ubicar la posición aproximada del
+        problema.
+      </p>
+      <h2>Privacidad</h2>
+      <p>
+        La herramienta usa las funciones JSON integradas en el navegador. El
+        texto que pegues no se guarda en FelixPlace ni se envía a una función o
+        base de datos.
+      </p>
+    </section>
+  </main>
+</BaseLayout>
+
+<script>
+  const entrada = document.querySelector<HTMLTextAreaElement>('#json-entrada');
+  const salida = document.querySelector<HTMLTextAreaElement>('#json-salida');
+  const estado = document.querySelector<HTMLElement>('[data-json-status]');
+  const copiar = document.querySelector<HTMLButtonElement>('[data-copy]');
+
+  const ejemplo = JSON.stringify(
+    {
+      sitio: 'FelixPlace',
+      descripción: 'Tecnología explicada de forma clara',
+      herramientas: ['Formatear JSON', 'Generar QR'],
+      publicación: { activa: true, año: 2026 },
+    },
+    null,
+    2,
+  );
+
+  function procesar(compacto: boolean) {
+    if (!entrada || !salida || !estado || !copiar) return;
+
+    const texto = entrada.value.trim();
+    if (!texto) {
+      salida.value = '';
+      copiar.disabled = true;
+      estado.textContent = 'Pega un JSON para empezar.';
+      estado.dataset.state = 'neutral';
+      return;
+    }
+
+    try {
+      const valor = JSON.parse(texto);
+      salida.value = JSON.stringify(valor, null, compacto ? undefined : 2);
+      copiar.disabled = false;
+      estado.textContent = compacto
+        ? 'JSON válido. Resultado compacto listo.'
+        : 'JSON válido y formateado correctamente.';
+      estado.dataset.state = 'success';
+    } catch (error) {
+      salida.value = '';
+      copiar.disabled = true;
+      const detalle = error instanceof Error ? error.message : 'Sintaxis no válida';
+      estado.textContent = `No se pudo interpretar el JSON: ${detalle}`;
+      estado.dataset.state = 'error';
+    }
+  }
+
+  document.querySelector('[data-format]')?.addEventListener('click', () => {
+    procesar(false);
+  });
+  document.querySelector('[data-minify]')?.addEventListener('click', () => {
+    procesar(true);
+  });
+  document.querySelector('[data-example]')?.addEventListener('click', () => {
+    if (!entrada) return;
+    entrada.value = ejemplo;
+    procesar(false);
+  });
+  document.querySelector('[data-clear]')?.addEventListener('click', () => {
+    if (entrada) entrada.value = '';
+    procesar(false);
+    entrada?.focus();
+  });
+  copiar?.addEventListener('click', async () => {
+    if (!salida || !estado || !salida.value) return;
+    try {
+      await navigator.clipboard.writeText(salida.value);
+      estado.textContent = 'Resultado copiado al portapapeles.';
+      estado.dataset.state = 'success';
+    } catch {
+      salida.focus();
+      salida.select();
+      estado.textContent = 'Seleccioné el resultado; cópialo con Ctrl+C.';
+      estado.dataset.state = 'neutral';
+    }
+  });
+</script>
+
+<style>
+  .pagina {
+    width: min(900px, calc(100% - 40px));
+    margin: 0 auto;
+    padding: 42px 0 32px;
+  }
+
+  .miga {
+    display: flex;
+    gap: 10px;
+    color: #647084;
+    font-size: 0.92rem;
+  }
+
+  .miga a,
+  .explicacion a { color: #1769aa; }
+
+  .intro {
+    margin: 26px 0;
+  }
+
+  .etiqueta {
+    color: #1769aa;
+    font-size: 0.82rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+  }
+
+  h1 {
+    margin: 8px 0;
+    color: #102247;
+    font-size: clamp(2rem, 6vw, 3.1rem);
+    line-height: 1.12;
+  }
+
+  .intro > p:last-child,
+  .explicacion p {
+    color: #526075;
+    line-height: 1.7;
+  }
+
+  .aviso,
+  .herramienta,
+  .explicacion {
+    padding: 22px;
+    border: 1px solid #dce5ef;
+    border-radius: 12px;
+    background: #fff;
+  }
+
+  .aviso {
+    color: #465166;
+  }
+
+  .herramienta > label,
+  .salida-titulo label {
+    display: block;
+    margin-bottom: 10px;
+    color: #172033;
+    font-weight: 700;
+  }
+
+  textarea {
+    display: block;
+    width: 100%;
+    min-height: 220px;
+    padding: 14px;
+    resize: vertical;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    background: #fbfdff;
+    color: #172033;
+    font: 0.95rem/1.55 ui-monospace, SFMono-Regular, Consolas, monospace;
+  }
+
+  textarea:focus-visible {
+    outline: 3px solid rgb(23 105 170 / 22%);
+    border-color: #1769aa;
+  }
+
+  .acciones,
+  .salida-titulo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .acciones { margin-top: 14px; }
+
+  button {
+    padding: 10px 14px;
+    border: 0;
+    border-radius: 8px;
+    background: #1769aa;
+    color: #fff;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  button:hover { background: #12578f; }
+  button:disabled { cursor: not-allowed; opacity: 0.55; }
+  button.secundario { border: 1px solid #cbd5e1; background: #fff; color: #172033; }
+  button.secundario:hover { background: #f1f5f9; }
+
+  .resultado {
+    min-height: 24px;
+    margin: 14px 0;
+    color: #526075;
+    line-height: 1.5;
+  }
+
+  .resultado[data-state='success'] { color: #14733d; }
+  .resultado[data-state='error'] { color: #b42318; }
+
+  .salida-titulo {
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+
+  .salida-titulo label { margin: 0; }
+  #json-salida { min-height: 180px; }
+
+  .explicacion { margin-top: 22px; }
+  .explicacion h2 { margin-top: 24px; color: #102247; font-size: 1.25rem; }
+  .explicacion h2:first-child { margin-top: 0; }
+
+  @media (max-width: 600px) {
+    .pagina { width: min(100% - 32px, 900px); padding-top: 28px; }
+    .herramienta, .explicacion, .aviso { padding: 18px; }
+    textarea { min-height: 180px; }
+  }
+</style>

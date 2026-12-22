@@ -24,10 +24,13 @@ const [post] = await db.sql`
     description,
     body_markdown,
     author_name,
+    author_profiles.public_slug AS author_slug,
     published_at,
     seo_title,
     seo_description
   FROM posts
+  LEFT JOIN author_profiles
+    ON author_profiles.identity_user_id = posts.author_identity_id
   WHERE slug = ${slug}
     AND kind = 'tutorial'
     AND status = 'published'
@@ -195,7 +198,11 @@ const articleHtml = post
 
           {post.description && <p class="descripcion">{post.description}</p>}
 
-          <p class="autor">Por {post.author_name}</p>
+          <p class="autor">
+            Por {post.author_slug ? (
+              <a href={`/autores/${post.author_slug}`}>{post.author_name}</a>
+            ) : post.author_name}
+          </p>
 
           {videoEmbedUrl ? (
             <div class="video">

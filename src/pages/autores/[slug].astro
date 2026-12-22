@@ -1,0 +1,192 @@
+---
+export const prerender = false;
+
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getDatabase } from '@netlify/database';
+
+const slug = Astro.params.slug ?? '';
+const db = getDatabase();
+
+const [profile] = await db.sql<{
+  identity_user_id: string;
+  display_name: string;
+  public_slug: string;
+  bio: string;
+  avatar_url: string | null;
+}>`
+  SELECT
+    author_profiles.identity_user_id,
+    author_profiles.display_name,
+    author_profiles.public_slug,
+    author_profiles.bio,
+    author_profiles.avatar_url
+  FROM author_profiles
+  WHERE author_profiles.public_slug = ${slug}
+    AND EXISTS (
+      SELECT 1
+      FROM posts
+      WHERE posts.author_identity_id = author_profiles.identity_user_id
+        AND posts.status = 'published'
+    )
+  ORDER BY author_profiles.updated_at DESC
+  LIMIT 1
+`;
+
+if (!profile) Astro.response.status = 404;
+
+const posts = profile
+  ? await db.sql<{
+      kind: 'news' | 'tutorial';
+      title: string;
+      slug: string;
+      description: string;
+      image_url: string | null;
+      image_alt: string | null;
+      published_at: string | Date | null;
+    }>`
+      SELECT kind, title, slug, description, image_url, image_alt, published_at
+      FROM posts
+      WHERE author_identity_id = ${profile.identity_user_id}
+        AND status = 'published'
+      ORDER BY published_at DESC NULLS LAST, created_at DESC
+      LIMIT 30
+    `
+  : [];
+
+if (profile) {
+  Astro.response.headers.set(
+    'Netlify-CDN-Cache-Control',
+    'public, s-maxage=300, stale-while-revalidate=300, durable',
+  );
+}
+
+const siteUrl = Astro.site ?? new URL('https://felixplace.com');
+const canonicalUrl = profile
+  ? new URL(`/autores/${profile.public_slug}`, siteUrl).toString()
+  : '';
+const description = profile?.bio ||
+  `Conoce las publicaciones de ${profile?.display_name ?? 'este autor'} en FelixPlace.`;
+const authorJsonLd = profile
+  ? JSON.stringify({
+      '@context': 'https://schema.org',
+      '@type': 'Person',
+      name: profile.display_name,
+      description,
+      url: canonicalUrl,
+      image: profile.avatar_url || undefined,
+      worksFor: { '@type': 'Organization', name: 'FelixPlace' },
+    }).replace(/</g, '\\u003c')
+  : '';
+---
+
+<BaseLayout
+  title={profile ? `${profile.display_name} | Autor en FelixPlace` : 'Autor no encontrado | FelixPlace'}
+  description={description}
+  canonical={canonicalUrl || undefined}
+  ogImage={profile?.avatar_url || undefined}
+  ogImageAlt={profile?.display_name || ''}
+>
+  {profile && (
+    <Fragment slot="head">
+      <script type="application/ld+json" set:html={authorJsonLd}></script>
+    </Fragment>
+  )}
+
+  <main class="pagina">
+    {profile ? (
+      <>
+        <header class="perfil">
+          {profile.avatar_url && (
+            <img class="avatar" src={profile.avatar_url} alt={`Foto de ${profile.display_name}`} />
+          )}
+          <div>
+            <p class="etiqueta">AUTOR DE FELIXPLACE</p>
+            <h1>{profile.display_name}</h1>
+            <p class="biografia">{description}</p>
+          </div>
+        </header>
+
+        <section class="publicaciones" aria-labelledby="publicaciones-titulo">
+          <h2 id="publicaciones-titulo">Publicaciones de {profile.display_name}</h2>
+          {posts.length > 0 ? (
+            <div class="lista">
+              {posts.map((post) => (
+                <article class="publicacion">
+                  {post.image_url && (
+                    <img src={post.image_url} alt={post.image_alt || post.title} loading="lazy" />
+                  )}
+                  <div class="datos">
+                    <p class="tipo">{post.kind === 'news' ? 'Noticia' : 'Tutorial'}</p>
+                    <h3>
+                      <a href={`/${post.kind === 'news' ? 'noticias' : 'tutoriales'}/${post.slug}`}>
+                        {post.title}
+                      </a>
+                    </h3>
+                    {post.description && <p>{post.description}</p>}
+                  </div>
+                </article>
+              ))}
+            </div>
+          ) : (
+            <p>Todavía no hay publicaciones disponibles.</p>
+          )}
+        </section>
+      </>
+    ) : (
+      <section class="publicaciones">
+        <h1>Autor no encontrado</h1>
+        <p>El perfil no existe o todavía no tiene publicaciones disponibles.</p>
+      </section>
+    )}
+  </main>
+</BaseLayout>
+
+<style>
+  .pagina {
+    width: min(100% - 40px, 900px);
+    margin: 0 auto;
+    padding: 40px 0 16px;
+  }
+  .perfil,
+  .publicaciones {
+    margin-bottom: 24px;
+    padding: clamp(1.25rem, 5vw, 2.5rem);
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 4px 18px rgb(23 32 51 / 5%);
+  }
+  .perfil { display: flex; align-items: flex-start; gap: 22px; }
+  .avatar {
+    width: 112px;
+    height: 112px;
+    flex: 0 0 112px;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+  .etiqueta,
+  .tipo { color: #1769aa; font-size: .8rem; font-weight: 800; letter-spacing: .08em; }
+  h1 { margin: 0 0 10px; color: #172033; font-size: clamp(2rem, 6vw, 3rem); }
+  h2 { margin-top: 0; color: #172033; }
+  .biografia,
+  .datos > p:last-child { color: #465166; line-height: 1.7; white-space: pre-line; }
+  .lista { display: grid; gap: 14px; }
+  .publicacion {
+    display: grid;
+    grid-template-columns: minmax(120px, 190px) 1fr;
+    gap: 16px;
+    padding: 14px;
+    border: 1px solid #e2e8f0;
+    border-radius: 9px;
+  }
+  .publicacion > img { width: 100%; aspect-ratio: 16 / 9; border-radius: 7px; object-fit: cover; }
+  .datos h3 { margin: 6px 0; line-height: 1.4; }
+  .datos h3 a { color: #172033; text-decoration: none; }
+  .datos h3 a:hover { color: #1769aa; text-decoration: underline; }
+  .tipo { margin: 0; text-transform: uppercase; }
+  @media (max-width: 600px) {
+    .pagina { width: min(100% - 32px, 900px); padding-top: 24px; }
+    .perfil { flex-direction: column; }
+    .publicacion { grid-template-columns: 1fr; }
+  }
+</style>

@@ -23,6 +23,16 @@ export const GET: APIRoute = async ({ url }) => {
     ORDER BY published_at DESC NULLS LAST, created_at DESC
   `;
 
+  const authors = await db.sql<{ public_slug: string }>`
+    SELECT DISTINCT author_profiles.public_slug
+    FROM author_profiles
+    INNER JOIN posts
+      ON posts.author_identity_id = author_profiles.identity_user_id
+    WHERE author_profiles.public_slug IS NOT NULL
+      AND author_profiles.public_slug <> ''
+      AND posts.status = 'published'
+  `;
+
   const paths = [
     '/',
     '/noticias',
@@ -33,6 +43,7 @@ export const GET: APIRoute = async ({ url }) => {
     '/privacidad',
     '/cookies',
     '/afiliados',
+    ...authors.map((author) => `/autores/${author.public_slug}`),
     ...posts.map((post) =>
       post.kind === 'news'
         ? `/noticias/${post.slug}`

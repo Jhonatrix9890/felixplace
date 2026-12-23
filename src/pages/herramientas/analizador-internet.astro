@@ -1,0 +1,353 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import MemberAuth from '../../components/MemberAuth.astro';
+---
+
+<BaseLayout
+  title="Analizador de conexión a Internet | FelixPlace"
+  description="Mide la velocidad de descarga y subida, latencia y jitter de tu conexión a Internet. Revisa si es adecuada para streaming, videollamadas, juegos y teletrabajo."
+>
+  <main class="pagina">
+    <nav class="miga" aria-label="Ruta de navegación">
+      <a href="/herramientas">Herramientas</a><span aria-hidden="true">/</span>
+      <span>Analizador de Internet</span>
+    </nav>
+
+    <header class="intro">
+      <p class="etiqueta">HERRAMIENTA GRATUITA</p>
+      <h1>Analizador de conexión a Internet</h1>
+      <p>
+        Mide descarga, subida, latencia y estabilidad para conocer cómo puede
+        responder tu conexión en tareas cotidianas.
+      </p>
+    </header>
+
+    <MemberAuth />
+
+    <section class="panel" data-member-only hidden aria-labelledby="panel-title">
+      <div class="panel-cabecera">
+        <div>
+          <p class="eyebrow">PRUEBA DE CONEXIÓN</p>
+          <h2 id="panel-title">Tu conexión, en un vistazo</h2>
+        </div>
+        <span class="badge"><span aria-hidden="true" class="punto"></span>Medición en tiempo real</span>
+      </div>
+
+      <div class="medicion">
+        <div class="velocimetro" role="img" aria-label="Velocidad de descarga medida">
+          <svg viewBox="0 0 240 145" aria-hidden="true">
+            <path class="arco-fondo" d="M 25 125 A 95 95 0 0 1 215 125" pathLength="100" />
+            <path class="arco-activo" data-gauge d="M 25 125 A 95 95 0 0 1 215 125" pathLength="100" />
+          </svg>
+          <div class="lectura">
+            <span class="numero" data-main-speed>—</span>
+            <span class="unidad">Mbps</span>
+            <span class="tipo-lectura" data-main-label>Descarga</span>
+          </div>
+          <span class="extremo extremo-inicio">0</span>
+          <span class="extremo extremo-fin">300+</span>
+        </div>
+
+        <div class="metricas" aria-label="Resultados de la medición">
+          <article class="metrica metrica-descarga">
+            <span class="metrica-icono" aria-hidden="true">↓</span>
+            <p>Descarga</p>
+            <strong data-download>—</strong><span>Mbps</span>
+          </article>
+          <article class="metrica">
+            <span class="metrica-icono" aria-hidden="true">↑</span>
+            <p>Subida</p>
+            <strong data-upload>—</strong><span>Mbps</span>
+          </article>
+          <article class="metrica">
+            <span class="metrica-icono" aria-hidden="true">◷</span>
+            <p>Latencia</p>
+            <strong data-latency>—</strong><span>ms</span>
+          </article>
+          <article class="metrica">
+            <span class="metrica-icono" aria-hidden="true">↝</span>
+            <p>Jitter</p>
+            <strong data-jitter>—</strong><span>ms</span>
+          </article>
+        </div>
+      </div>
+
+      <div class="acciones">
+        <button type="button" data-start>Iniciar prueba</button>
+        <button type="button" class="secundario" data-reset hidden>Repetir prueba</button>
+        <p class="estado" data-status role="status" aria-live="polite">
+          La prueba puede transferir hasta unos 24 MB. Cierra descargas o videos para obtener una medición más representativa.
+        </p>
+      </div>
+
+      <section class="calidad" aria-labelledby="quality-title" data-quality hidden>
+        <div class="calidad-titulo">
+          <div><p class="eyebrow">USOS COTIDIANOS</p><h2 id="quality-title">Orientación de calidad</h2></div>
+          <span class="orientativo">Estimación orientativa</span>
+        </div>
+        <div class="uso" data-use="video">
+          <div class="uso-label"><span>Videollamadas</span><strong data-use-label="video">—</strong></div>
+          <div class="barra"><span data-use-bar="video"></span></div>
+        </div>
+        <div class="uso" data-use="streaming">
+          <div class="uso-label"><span>Streaming HD y 4K</span><strong data-use-label="streaming">—</strong></div>
+          <div class="barra"><span data-use-bar="streaming"></span></div>
+        </div>
+        <div class="uso" data-use="gaming">
+          <div class="uso-label"><span>Juegos en línea</span><strong data-use-label="gaming">—</strong></div>
+          <div class="barra"><span data-use-bar="gaming"></span></div>
+        </div>
+        <div class="uso" data-use="work">
+          <div class="uso-label"><span>Teletrabajo</span><strong data-use-label="work">—</strong></div>
+          <div class="barra"><span data-use-bar="work"></span></div>
+        </div>
+        <p class="nota-calidad">
+          La experiencia real también depende del dispositivo, la señal Wi‑Fi,
+          la distancia al router y la congestión de la red. Esta orientación no
+          reemplaza una prueba del servicio ni garantiza el rendimiento de cada aplicación.
+        </p>
+      </section>
+    </section>
+
+    <section class="explicacion">
+      <h2>Qué significa cada dato</h2>
+      <div class="definiciones">
+        <article><h3>Descarga</h3><p>Qué tan rápido recibes contenido, como páginas, videos y archivos.</p></article>
+        <article><h3>Subida</h3><p>Qué tan rápido envías archivos o compartes video y audio en una llamada.</p></article>
+        <article><h3>Latencia</h3><p>El tiempo de respuesta de la conexión. Un valor menor suele favorecer llamadas y juegos.</p></article>
+        <article><h3>Jitter</h3><p>La variación de la latencia entre mediciones. Menos variación suele dar una conexión más estable.</p></article>
+      </div>
+      <h2>Privacidad y consumo de datos</h2>
+      <p>
+        La medición se ejecuta en tu navegador y usa los servidores de prueba
+        de Cloudflare. FelixPlace no recibe ni almacena los resultados. Cloudflare
+        indica que recopila resultados de medición para elaborar estadísticas
+        agregadas sobre la calidad de las conexiones. La prueba puede usar hasta
+        unos 24 MB de datos, según cómo responda la conexión.
+      </p>
+    </section>
+  </main>
+</BaseLayout>
+
+<script>
+  import SpeedTest from '@cloudflare/speedtest';
+
+  const inicio = document.querySelector<HTMLButtonElement>('[data-start]');
+  const repetir = document.querySelector<HTMLButtonElement>('[data-reset]');
+  const estado = document.querySelector<HTMLElement>('[data-status]');
+  const principal = document.querySelector<HTMLElement>('[data-main-speed]');
+  const etiquetaPrincipal = document.querySelector<HTMLElement>('[data-main-label]');
+  const gauge = document.querySelector<SVGPathElement>('[data-gauge]');
+  const descargaSalida = document.querySelector<HTMLElement>('[data-download]');
+  const subidaSalida = document.querySelector<HTMLElement>('[data-upload]');
+  const latenciaSalida = document.querySelector<HTMLElement>('[data-latency]');
+  const jitterSalida = document.querySelector<HTMLElement>('[data-jitter]');
+  const calidad = document.querySelector<HTMLElement>('[data-quality]');
+
+  type TestResults = {
+    getDownloadBandwidth: () => number | null;
+    getUploadBandwidth: () => number | null;
+    getUnloadedLatency: () => number | null;
+    getUnloadedJitter: () => number | null;
+  };
+
+  const formatoMbps = (bps: number | null | undefined) =>
+    typeof bps === 'number' && Number.isFinite(bps) && bps >= 0
+      ? (bps / 1_000_000).toFixed(1)
+      : '—';
+  const formatoMs = (ms: number | null | undefined) =>
+    typeof ms === 'number' && Number.isFinite(ms) && ms >= 0
+      ? Math.round(ms).toString()
+      : '—';
+
+  function asignarUso(nombre: string, puntaje: number, texto: string) {
+    const barra = document.querySelector<HTMLElement>(`[data-use-bar="${nombre}"]`);
+    const salida = document.querySelector<HTMLElement>(`[data-use-label="${nombre}"]`);
+    if (barra) barra.style.width = `${Math.max(8, Math.min(100, puntaje))}%`;
+    if (salida) salida.textContent = texto;
+  }
+
+  function evaluar(descarga: number, subida: number, ping: number, jitter: number) {
+    const escala = (valor: number, objetivo: number) => Math.min(100, (valor / objetivo) * 100);
+    const escalaLatencia = (valor: number, maximo: number) => Math.max(0, 100 - (valor / maximo) * 100);
+    const nivel = (valor: number, objetivo: number) => {
+      if (valor >= objetivo) return 'Excelente';
+      if (valor >= objetivo * 0.6) return 'Buena';
+      if (valor >= objetivo * 0.3) return 'Básica';
+      return 'Limitada';
+    };
+
+    const videoScore = Math.min(escala(descarga, 20), escala(subida, 5), escalaLatencia(ping, 150));
+    asignarUso('video', videoScore, nivel(videoScore, 100));
+
+    const streamScore = escala(descarga, 50);
+    asignarUso('streaming', streamScore, descarga >= 25 ? 'Apta para 4K' : descarga >= 5 ? 'Apta para HD' : 'Puede limitarse');
+
+    const gamingScore = Math.min(escala(descarga, 10), escalaLatencia(ping, 100), escalaLatencia(jitter, 40));
+    asignarUso('gaming', gamingScore, ping <= 30 && jitter <= 10 ? 'Muy buena respuesta' : nivel(gamingScore, 100));
+
+    const workScore = Math.min(escala(descarga, 25), escala(subida, 10), escalaLatencia(ping, 150));
+    asignarUso('work', workScore, nivel(workScore, 100));
+  }
+
+  function mostrarFalla(mensaje: string) {
+    if (estado) {
+      estado.textContent = mensaje;
+      estado.dataset.state = 'error';
+    }
+    if (inicio) inicio.disabled = false;
+    if (repetir) repetir.hidden = false;
+  }
+
+  function ejecutarPrueba() {
+    if (!inicio || !estado || !principal || !etiquetaPrincipal || !gauge || !descargaSalida || !subidaSalida || !latenciaSalida || !jitterSalida || !calidad) return;
+    inicio.disabled = true;
+    if (repetir) repetir.hidden = true;
+    estado.textContent = 'Preparando medición…';
+    estado.dataset.state = 'running';
+    calidad.hidden = true;
+    principal.textContent = '…';
+    etiquetaPrincipal.textContent = 'Midiendo conexión';
+    descargaSalida.textContent = '—';
+    subidaSalida.textContent = '—';
+    latenciaSalida.textContent = '—';
+    jitterSalida.textContent = '—';
+    gauge.style.strokeDashoffset = '100';
+
+    try {
+      const prueba = new SpeedTest({
+        autoStart: false,
+        abortTestDuration: 60_000,
+        measurements: [
+          { type: 'latency', numPackets: 10 },
+          { type: 'download', bytes: 3_000_000, count: 2 },
+          { type: 'download', bytes: 12_000_000, count: 1 },
+          { type: 'upload', bytes: 1_000_000, count: 2 },
+          { type: 'upload', bytes: 4_000_000, count: 1 },
+        ],
+      });
+
+      prueba.onResultsChange = ({ type }) => {
+        const mensajes: Record<string, string> = {
+          latency: 'Midiendo latencia y estabilidad…',
+          download: 'Midiendo velocidad de descarga…',
+          upload: 'Midiendo velocidad de subida…',
+        };
+        estado.textContent = mensajes[type] ?? 'Analizando la conexión…';
+      };
+
+      prueba.onError = (error, status) => {
+        console.warn('No se pudo completar una medición de conexión:', error, status);
+      };
+
+      prueba.onFinish = (rawResults) => {
+        const results = rawResults as unknown as TestResults;
+        const down = results.getDownloadBandwidth();
+        const up = results.getUploadBandwidth();
+        const ping = results.getUnloadedLatency();
+        const jitter = results.getUnloadedJitter();
+        const downloadMbps = Number(formatoMbps(down));
+        const uploadMbps = Number(formatoMbps(up));
+        const latencyMs = Number(formatoMs(ping));
+        const jitterMs = Number(formatoMs(jitter));
+
+        if (!Number.isFinite(downloadMbps) || !Number.isFinite(uploadMbps) || !Number.isFinite(latencyMs)) {
+          mostrarFalla('No se pudo completar la medición. Comprueba tu conexión y vuelve a intentarlo.');
+          return;
+        }
+
+        descargaSalida.textContent = formatoMbps(down);
+        subidaSalida.textContent = formatoMbps(up);
+        latenciaSalida.textContent = formatoMs(ping);
+        jitterSalida.textContent = formatoMs(jitter);
+        principal.textContent = formatoMbps(down);
+        etiquetaPrincipal.textContent = 'Descarga';
+        gauge.style.strokeDashoffset = `${100 - Math.min(100, (downloadMbps / 300) * 100)}`;
+        evaluar(downloadMbps, uploadMbps, latencyMs, Number.isFinite(jitterMs) ? jitterMs : 0);
+        calidad.hidden = false;
+        estado.textContent = `Prueba terminada en ${Math.max(1, Math.round(rawResults.getTotalDurationMs() / 1000))} s. Los resultados pueden variar según la red y el dispositivo.`;
+        estado.dataset.state = 'success';
+        inicio.disabled = false;
+        if (repetir) repetir.hidden = false;
+      };
+
+      prueba.play();
+    } catch {
+      mostrarFalla('No se pudo iniciar la prueba en este navegador. Actualiza la página y vuelve a intentarlo.');
+    }
+  }
+
+  inicio?.addEventListener('click', ejecutarPrueba);
+  repetir?.addEventListener('click', ejecutarPrueba);
+</script>
+
+<style>
+  .pagina { width: min(980px, calc(100% - 40px)); margin: 0 auto; padding: 42px 0 36px; }
+  .miga { display: flex; gap: 10px; color: #647084; font-size: .92rem; }
+  .miga a, .explicacion a { color: #1769aa; }
+  .intro { margin: 24px 0 28px; }
+  .etiqueta, .eyebrow { margin: 0; color: #1769aa; font-size: .8rem; font-weight: 800; letter-spacing: .09em; }
+  h1 { margin: 8px 0 10px; color: #102247; font-size: clamp(2rem, 5.5vw, 3.1rem); line-height: 1.12; }
+  .intro > p:last-child, .explicacion > p { max-width: 780px; color: #526075; line-height: 1.7; }
+  .panel, .explicacion { border: 1px solid #dce5ef; border-radius: 16px; background: #fff; box-shadow: 0 8px 28px rgb(16 34 71 / 5%); }
+  .panel { padding: clamp(20px, 4vw, 34px); }
+  .panel-cabecera, .calidad-titulo { display: flex; align-items: center; justify-content: space-between; gap: 18px; }
+  .panel-cabecera h2, .calidad h2 { margin: 6px 0 0; color: #102247; font-size: 1.35rem; }
+  .badge { display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid #dce5ef; border-radius: 999px; color: #526075; font-size: .82rem; white-space: nowrap; }
+  .punto { width: 8px; height: 8px; border-radius: 50%; background: #25a56a; }
+  .medicion { display: grid; grid-template-columns: minmax(240px, .85fr) minmax(280px, 1.15fr); align-items: center; gap: 24px; margin-top: 16px; }
+  .velocimetro { position: relative; width: min(100%, 380px); margin: 0 auto; padding-bottom: 4px; }
+  .velocimetro svg { display: block; width: 100%; overflow: visible; }
+  .arco-fondo, .arco-activo { fill: none; stroke-width: 11; stroke-linecap: round; }
+  .arco-fondo { stroke: #e6edf5; }
+  .arco-activo { stroke: #2778d4; stroke-dasharray: 100; stroke-dashoffset: 100; transition: stroke-dashoffset .65s ease; }
+  .lectura { position: absolute; top: 44%; left: 50%; display: flex; flex-direction: column; align-items: center; transform: translate(-50%, -18%); }
+  .numero { color: #102247; font-size: clamp(2.9rem, 8vw, 4.1rem); font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+  .unidad { margin-top: 3px; color: #647084; font-size: 1.1rem; }
+  .tipo-lectura { margin-top: 12px; color: #1769aa; font-size: .88rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+  .extremo { position: absolute; bottom: 16px; color: #718096; font-size: .82rem; }
+  .extremo-inicio { left: 8%; }.extremo-fin { right: 8%; }
+  .metricas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .metrica { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 3px 8px; padding: 15px; border: 1px solid #e2e9f1; border-radius: 12px; background: #fbfdff; }
+  .metrica p { grid-column: 1 / -1; margin: 0; color: #526075; font-size: .9rem; }
+  .metrica strong { color: #102247; font-size: clamp(1.5rem, 4vw, 2rem); font-variant-numeric: tabular-nums; }
+  .metrica > span:last-child { color: #647084; font-size: .85rem; }
+  .metrica-icono { grid-column: 1 / -1; color: #1769aa; font-size: 1.1rem; font-weight: 800; }
+  .acciones { margin-top: 12px; }
+  button { min-height: 46px; padding: 11px 20px; border: 0; border-radius: 9px; background: #1769aa; color: #fff; font: inherit; font-weight: 750; cursor: pointer; transition: background .18s ease, transform .18s ease; }
+  button:hover:not(:disabled) { background: #12578f; transform: translateY(-1px); }
+  button:disabled { cursor: progress; opacity: .7; }
+  button:focus-visible { outline: 3px solid #83b8f1; outline-offset: 3px; }
+  button.secundario { margin-left: 8px; border: 1px solid #cbd8e7; background: #fff; color: #1769aa; }
+  button.secundario:hover { background: #f2f7fc; }
+  .estado { margin: 13px 0 0; color: #526075; font-size: .92rem; line-height: 1.55; }
+  .estado[data-state='running'] { color: #1769aa; }
+  .estado[data-state='success'] { color: #14733d; }
+  .estado[data-state='error'] { color: #b42318; }
+  .calidad { margin-top: 25px; padding-top: 23px; border-top: 1px solid #e3eaf2; }
+  .orientativo { color: #647084; font-size: .82rem; }
+  .uso { margin-top: 16px; }
+  .uso-label { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 7px; color: #344158; font-size: .9rem; }
+  .uso-label strong { color: #14733d; font-size: .82rem; }
+  .barra { height: 8px; overflow: hidden; border-radius: 999px; background: #e8edf3; }
+  .barra span { display: block; width: 8%; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #18a574, #41bf83); transition: width .55s ease; }
+  .nota-calidad { margin: 16px 0 0; color: #647084; font-size: .84rem; line-height: 1.6; }
+  .explicacion { margin-top: 22px; padding: clamp(20px, 4vw, 28px); }
+  .explicacion h2 { margin: 0 0 16px; color: #102247; font-size: 1.25rem; }
+  .definiciones { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 24px; }
+  .definiciones article { padding: 16px; border: 1px solid #e2e9f1; border-radius: 11px; background: #fbfdff; }
+  .definiciones h3 { margin: 0 0 6px; color: #1769aa; font-size: 1rem; }
+  .definiciones p { margin: 0; color: #526075; font-size: .9rem; line-height: 1.6; }
+  @media (max-width: 700px) {
+    .pagina { width: min(100% - 32px, 980px); padding-top: 28px; }
+    .panel-cabecera { align-items: flex-start; flex-direction: column; }
+    .medicion { grid-template-columns: 1fr; gap: 8px; }
+    .velocimetro { width: min(100%, 350px); }
+    .metricas { max-width: 520px; width: 100%; margin: 0 auto; }
+    .definiciones { grid-template-columns: 1fr; }
+    .orientativo { max-width: 110px; text-align: right; }
+    button { width: 100%; }
+    button.secundario { margin: 9px 0 0; }
+  }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; } }
+</style>

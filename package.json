@@ -26,6 +26,7 @@
   "homepage": "https://github.com/Jhonatrix9890/felixplace#readme",
   "dependencies": {
     "@astrojs/netlify": "^8.2.9",
+    "@cloudflare/speedtest": "^1.17.0",
     "@netlify/blobs": "^11.1.4",
     "@netlify/database": "^2.0.1",
     "@netlify/identity": "^2.0.0",

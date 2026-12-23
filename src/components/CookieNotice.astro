@@ -8,9 +8,16 @@
         y cómo administrarlas en nuestra <a href="/cookies">política de cookies</a>.
       </p>
     </div>
-    <button class="aviso-cerrar" type="button" data-cookie-dismiss>
-      Entendido
-    </button>
+    <div class="aviso-acciones">
+      <a
+        class="aviso-configuracion"
+        href="/cookies#gestionar"
+        data-google-privacy-settings
+      >Configurar privacidad</a>
+      <button class="aviso-cerrar" type="button" data-cookie-dismiss>
+        Entendido
+      </button>
+    </div>
   </div>
 </aside>
 
@@ -18,6 +25,7 @@
   (() => {
     const notice = document.querySelector('[data-cookie-notice]');
     const dismissButton = document.querySelector('[data-cookie-dismiss]');
+    const privacyLinks = document.querySelectorAll('[data-google-privacy-settings]');
     const storageKey = 'felixplace-cookie-notice-seen-v1';
 
     if (!(notice instanceof HTMLElement) || !(dismissButton instanceof HTMLButtonElement)) return;
@@ -38,6 +46,22 @@
       } catch {
         // Dismissal still works for the current page view when storage is unavailable.
       }
+    });
+
+    privacyLinks.forEach((link) => {
+      link.addEventListener('click', (event) => {
+        const googlefc = window.googlefc;
+        if (!googlefc || typeof googlefc.callbackQueue?.push !== 'function') return;
+
+        event.preventDefault();
+        googlefc.callbackQueue.push({
+          CONSENT_API_READY: () => {
+            if (typeof googlefc.showRevocationMessage === 'function') {
+              googlefc.showRevocationMessage();
+            }
+          },
+        });
+      });
     });
   })();
 </script>
@@ -96,12 +120,28 @@
     cursor: pointer;
   }
 
+  .aviso-acciones {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 14px;
+    flex: 0 0 auto;
+  }
+
+  .aviso-configuracion {
+    color: #1769aa;
+    font-size: 0.92rem;
+    font-weight: 700;
+    text-align: center;
+  }
+
   .aviso-cerrar:hover {
     background: #12588f;
   }
 
   .aviso-cerrar:focus-visible,
-  .aviso-texto a:focus-visible {
+  .aviso-texto a:focus-visible,
+  .aviso-configuracion:focus-visible {
     outline: 3px solid #20c5e8;
     outline-offset: 3px;
   }
@@ -119,6 +159,11 @@
       align-items: stretch;
       flex-direction: column;
       gap: 12px;
+    }
+
+    .aviso-acciones {
+      flex-wrap: wrap;
+      justify-content: space-between;
     }
 
     .aviso-cerrar {

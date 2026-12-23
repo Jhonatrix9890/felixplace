@@ -46,7 +46,7 @@ export const GET: APIRoute = async ({ url }) => {
     '/herramientas/comprimir-imagenes',
     '/herramientas/letras-bonitas',
     '/herramientas/analizar-enlace',
-    '/herramientas/calcular-iva',
+    '/herramientas/analizador-internet',
     '/herramientas/convertir-imagenes',
     '/sobre-felixplace',
     '/contacto',
